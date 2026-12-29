@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type * as THREE from 'three';
 import { GameSettings, HudSnapshot, LevelCompletionData, SceneController, ScreenId } from '../types/game';
 import { afterDraw, createGameRenderer, isSoftwareGl } from '../engine/renderer';
 import { createMenuScene } from '../levels/menuScene';
@@ -33,6 +34,7 @@ export function GameCanvas({
   const pausedRef = useRef(paused);
   const [loadingText, setLoadingText] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   hudCbRef.current = onHudUpdate;
   completeCbRef.current = onLevelComplete;
@@ -55,7 +57,19 @@ export function GameCanvas({
     let disposed = false;
     let frameId = 0;
     let timerId = 0;
-    const renderer = createGameRenderer(container, settingsRef.current);
+    let renderer: THREE.WebGLRenderer | null = null;
+    setLoadError(null);
+
+    try {
+      renderer = createGameRenderer(container, settingsRef.current);
+    } catch (err) {
+      console.error('WebGL initialization failed:', err);
+      setLoadingText(null);
+      setLoadError(err instanceof Error ? err.message : 'Unable to initialize 3D WebGL graphics.');
+      return;
+    }
+
+    const activeRenderer = renderer;
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -64,8 +78,8 @@ export function GameCanvas({
     const onContextRestored = () => {
       setContextLost(false);
     };
-    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
-    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+    activeRenderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    activeRenderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
     let controller: SceneController | null = null;
 
@@ -73,7 +87,7 @@ export function GameCanvas({
       if (!container) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
-      renderer.setSize(w, h);
+      activeRenderer.setSize(w, h);
       controller?.resize(w, h);
     };
     window.addEventListener('resize', handleResize);
@@ -96,7 +110,7 @@ export function GameCanvas({
         }
 
         if (isSoftwareGl) {
-          afterDraw(renderer, tick, (id) => {
+          afterDraw(activeRenderer, tick, (id) => {
             timerId = id;
           });
         } else {
@@ -104,7 +118,7 @@ export function GameCanvas({
         }
       };
       if (isSoftwareGl) {
-        afterDraw(renderer, tick, (id) => {
+        afterDraw(activeRenderer, tick, (id) => {
           timerId = id;
         });
       } else {
@@ -113,47 +127,55 @@ export function GameCanvas({
     };
 
     const boot = async () => {
-      if (screen === 'menu') {
+      try {
+        if (screen === 'menu') {
+          setLoadingText(null);
+          controller = createMenuScene(activeRenderer);
+        } else if (screen === 'level1') {
+          setLoadingText('Loading Times Square...');
+          controller = await createLevel1BirdIncident(activeRenderer, {
+            settings: settingsRef.current,
+            onHud: (h) => hudCbRef.current(h),
+            onComplete: (data) => completeCbRef.current('level1', data),
+            onNext: () => advanceCbRef.current('level2'),
+            onMenu: () => advanceCbRef.current('menu'),
+          });
+        } else if (screen === 'level2') {
+          setLoadingText('Loading Neighborhood Plaza...');
+          controller = await createLevel2FamilyFriendly(activeRenderer, {
+            settings: settingsRef.current,
+            onHud: (h) => hudCbRef.current(h),
+            onComplete: (data) => completeCbRef.current('level2', data),
+            onNext: () => advanceCbRef.current('level3'),
+            onMenu: () => advanceCbRef.current('menu'),
+          });
+        } else {
+          setLoadingText('Launching Vice Boulevard...');
+          controller = await createLevel3ViceChase(activeRenderer, {
+            settings: settingsRef.current,
+            onHud: (h) => hudCbRef.current(h),
+            onComplete: (data) => completeCbRef.current('level3', data),
+            onMenu: () => advanceCbRef.current('menu'),
+          });
+        }
+
+        if (disposed) {
+          controller?.dispose();
+          return;
+        }
+
+        controllerRef.current = controller;
+        controller?.setPaused?.(pausedRef.current);
         setLoadingText(null);
-        controller = createMenuScene(renderer);
-      } else if (screen === 'level1') {
-        setLoadingText('Loading Times Square...');
-        controller = await createLevel1BirdIncident(renderer, {
-          settings: settingsRef.current,
-          onHud: (h) => hudCbRef.current(h),
-          onComplete: (data) => completeCbRef.current('level1', data),
-          onNext: () => advanceCbRef.current('level2'),
-          onMenu: () => advanceCbRef.current('menu'),
-        });
-      } else if (screen === 'level2') {
-        setLoadingText('Loading Neighborhood Plaza...');
-        controller = await createLevel2FamilyFriendly(renderer, {
-          settings: settingsRef.current,
-          onHud: (h) => hudCbRef.current(h),
-          onComplete: (data) => completeCbRef.current('level2', data),
-          onNext: () => advanceCbRef.current('level3'),
-          onMenu: () => advanceCbRef.current('menu'),
-        });
-      } else {
-        setLoadingText('Launching Vice Boulevard...');
-        controller = await createLevel3ViceChase(renderer, {
-          settings: settingsRef.current,
-          onHud: (h) => hudCbRef.current(h),
-          onComplete: (data) => completeCbRef.current('level3', data),
-          onMenu: () => advanceCbRef.current('menu'),
-        });
+        handleResize();
+        startLoop();
+      } catch (err) {
+        console.error('Scene boot failed:', err);
+        if (!disposed) {
+          setLoadingText(null);
+          setLoadError(err instanceof Error ? err.message : 'Unable to load the 3D scene.');
+        }
       }
-
-      if (disposed) {
-        controller?.dispose();
-        return;
-      }
-
-      controllerRef.current = controller;
-      controller?.setPaused?.(pausedRef.current);
-      setLoadingText(null);
-      handleResize();
-      startLoop();
     };
 
     boot();
@@ -163,19 +185,19 @@ export function GameCanvas({
       cancelAnimationFrame(frameId);
       clearTimeout(timerId);
       window.removeEventListener('resize', handleResize);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      activeRenderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      activeRenderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controller?.dispose();
       controllerRef.current = null;
-      renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      activeRenderer.dispose();
+      if (activeRenderer.domElement.parentNode === container) {
+        container.removeChild(activeRenderer.domElement);
       }
     };
   }, [screen, controllerRef]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0b0d14]">
+    <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#1f1436] via-[#5c234d] to-[#b86b77]">
       <div ref={mountRef} className="w-full h-full" />
       {loadingText && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0b0d14]/90 text-white">
@@ -192,6 +214,20 @@ export function GameCanvas({
             <p className="mt-2 text-sm text-slate-300">
               WebGL temporarily lost its rendering context. It will restore automatically in a moment.
             </p>
+          </div>
+        </div>
+      )}
+      {loadError && screen !== 'menu' && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#120618]/92 text-white px-6">
+          <div className="coquette-card-solid max-w-md rounded-3xl p-6 text-center">
+            <h2 className="font-display text-2xl font-bold text-pink-200">Unable to Start 3D Scene</h2>
+            <p className="mt-2 text-sm text-pink-100/80">{loadError}</p>
+            <button
+              onClick={() => advanceCbRef.current('menu')}
+              className="mt-5 rounded-full bg-gradient-to-r from-pink-300 to-amber-200 px-6 py-2 text-sm font-bold text-[#2b0f27]"
+            >
+              Back to Menu
+            </button>
           </div>
         </div>
       )}

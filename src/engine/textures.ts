@@ -9,6 +9,28 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [canvas, ctx];
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
 export function createContactShadowTexture(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(128, 128);
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
@@ -655,8 +677,7 @@ export function createBillboardTexture(renderer: THREE.WebGLRenderer, spec: Bill
     canG.addColorStop(0.65, '#fed7aa');
     canG.addColorStop(1, '#5eead4');
     ctx.fillStyle = canG;
-    ctx.beginPath();
-    ctx.roundRect(-88, -192, 176, 384, 24);
+    drawRoundedRect(ctx, -88, -192, 176, 384, 24);
     ctx.fill();
     // metallic top & bottom rims
     ctx.fillStyle = '#e2e8f0';
@@ -844,8 +865,7 @@ export function createBillboardTexture(renderer: THREE.WebGLRenderer, spec: Bill
     ) => {
       // shoulders
       ctx.fillStyle = shirt;
-      ctx.beginPath();
-      ctx.roundRect(cx - 56, cy + 56, 112, 165, 28);
+      drawRoundedRect(ctx, cx - 56, cy + 56, 112, 165, 28);
       ctx.fill();
       if (chain) {
         ctx.strokeStyle = '#fbbf24';

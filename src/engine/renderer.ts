@@ -27,10 +27,18 @@ export function ensureRapier(): Promise<typeof RAPIER> {
 }
 
 export function createGameRenderer(container: HTMLElement, settings: GameSettings): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({
-    antialias: !isSoftwareGl && settings.quality === 'high',
-    powerPreference: 'high-performance',
-  });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl && settings.quality === 'high',
+      powerPreference: 'high-performance',
+    });
+  } catch {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      failIfMajorPerformanceCaveat: false,
+    });
+  }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
@@ -81,12 +89,17 @@ export function configureSoftShadow(
   light.shadow.normalBias = 0.035;
 }
 
-export function applyStudioEnvironment(renderer: THREE.WebGLRenderer, scene: THREE.Scene): THREE.Texture {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  pmrem.dispose();
-  return envTex;
+export function applyStudioEnvironment(renderer: THREE.WebGLRenderer, scene: THREE.Scene): THREE.Texture | null {
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    pmrem.dispose();
+    return envTex;
+  } catch (err) {
+    console.warn('Skipping PMREM environment setup:', err);
+    return null;
+  }
 }
 
 export function disposeSceneResources(scene: THREE.Scene): void {
