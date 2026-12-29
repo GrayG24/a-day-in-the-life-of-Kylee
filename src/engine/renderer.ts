@@ -45,7 +45,7 @@ export function createGameRenderer(container: HTMLElement, settings: GameSetting
   const maxDpr = isSoftwareGl ? 1 : settings.quality === 'high' ? Math.min(window.devicePixelRatio, 2) : 1.25;
   renderer.setPixelRatio(maxDpr);
   renderer.shadowMap.enabled = !isSoftwareGl && settings.quality === 'high';
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
 
   renderer.domElement.style.display = 'block';
@@ -67,7 +67,7 @@ export function ensureUv1<T extends THREE.BufferGeometry>(geo: T): T {
 }
 
 /**
- * Applies soft directional shadow settings (PCFSoftShadowMap blur radius, tight frustum, clean bias).
+ * Applies soft directional shadow settings (PCFShadowMap blur radius, tight frustum, clean bias).
  */
 export function configureSoftShadow(
   light: THREE.DirectionalLight,

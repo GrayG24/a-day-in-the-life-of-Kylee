@@ -77,11 +77,11 @@ export interface CharacterAppearanceSpec {
 export const CHARACTER_SPECS: Record<Exclude<CharacterId, 'pedestrian'>, CharacterAppearanceSpec> = {
   kylee: {
     skinHex: 0xf2c8a8,
-    shirtHex: 0xf46b82,
-    sleeveHex: 0xf8f3eb,
+    shirtHex: 0x8fd3f4,
+    sleeveHex: 0x8fd3f4,
     pantsHex: 0x3b6796,
     shoeHex: 0xf8fafc,
-    shoeAccent: 0xf46b82,
+    shoeAccent: 0x7cc4ee,
     soleHex: 0xf1f5f9,
     hairHex: 0x5c341d,
     browHex: 0x422414,
@@ -486,6 +486,46 @@ function getSkinTexture(
   tex.userData = { persistent: true };
   if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   skinTexCache.set(key, tex);
+  return tex;
+}
+
+const stripedSweaterCache = new Map<string, THREE.CanvasTexture>();
+function getKyleeSweaterTexture(
+  renderer: THREE.WebGLRenderer | undefined,
+  stripeCount: number
+): THREE.CanvasTexture {
+  const key = `kylee_sweater_${stripeCount}`;
+  const cached = stripedSweaterCache.get(key);
+  if (cached) return cached;
+
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const bandH = h / stripeCount;
+  for (let i = 0; i < stripeCount; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#93d2f3' : '#f8fafc';
+    ctx.fillRect(0, Math.floor(i * bandH), w, Math.ceil(bandH) + 1);
+  }
+
+  // Subtle cozy knit-stitch grain across the light blue & white stripes
+  for (let y = 0; y < h; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(15, 23, 42, 0.045)' : 'rgba(255, 255, 255, 0.08)';
+    for (let x = 0; x < w; x += 6) {
+      ctx.fillRect(x, y, 3, 2);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.userData = { persistent: true };
+  if (renderer) tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  stripedSweaterCache.set(key, tex);
   return tex;
 }
 
@@ -1113,6 +1153,17 @@ export function createCharacter(
         metalness: 0.0,
       })
     : skinMat;
+  const kyleeSweaterTex = id === 'kylee' ? getKyleeSweaterTexture(renderer, 10) : undefined;
+  const setSweaterHeightUv = (geo: THREE.BufferGeometry, yOffset: number) => {
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    if (!pos || !uv) return geo;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setY(i, (pos.getY(i) + yOffset) / 0.605);
+    }
+    uv.needsUpdate = true;
+    return geo;
+  };
   const shirtMat = spec.allBlackSuit
     ? new THREE.MeshPhysicalMaterial({
         color: 0x060608,
@@ -1121,25 +1172,45 @@ export function createCharacter(
         clearcoat: 0.85,
         clearcoatRoughness: 0.14,
       })
-    : new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: shirtTex,
-        normalMap: fabricPBR?.normalMap,
-        normalScale: new THREE.Vector2(0.35, 0.35),
-        aoMap: fabricPBR?.aoMap,
-        aoMapIntensity: 0.45,
-        roughness: spec.isCloaked ? 0.92 : 0.78,
-        metalness: 0.01,
-      });
+    : id === 'kylee'
+      ? new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: kyleeSweaterTex,
+          normalMap: fabricPBR?.normalMap,
+          normalScale: new THREE.Vector2(0.45, 0.45),
+          aoMap: fabricPBR?.aoMap,
+          aoMapIntensity: 0.42,
+          roughness: 0.88,
+          metalness: 0.0,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: shirtTex,
+          normalMap: fabricPBR?.normalMap,
+          normalScale: new THREE.Vector2(0.35, 0.35),
+          aoMap: fabricPBR?.aoMap,
+          aoMapIntensity: 0.45,
+          roughness: spec.isCloaked ? 0.92 : 0.78,
+          metalness: 0.01,
+        });
   const sleeveMat = spec.allBlackSuit
     ? shirtMat
-    : new THREE.MeshStandardMaterial({
-        color: spec.sleeveHex,
-        normalMap: fabricPBR?.normalMap,
-        normalScale: new THREE.Vector2(0.32, 0.32),
-        roughness: spec.isCloaked ? 0.92 : 0.76,
-        metalness: 0.01,
-      });
+    : id === 'kylee'
+      ? new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: kyleeSweaterTex,
+          normalMap: fabricPBR?.normalMap,
+          normalScale: new THREE.Vector2(0.45, 0.45),
+          roughness: 0.88,
+          metalness: 0.0,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: spec.sleeveHex,
+          normalMap: fabricPBR?.normalMap,
+          normalScale: new THREE.Vector2(0.32, 0.32),
+          roughness: spec.isCloaked ? 0.92 : 0.76,
+          metalness: 0.01,
+        });
   const pantsMat = spec.allBlackSuit
     ? shirtMat
     : new THREE.MeshStandardMaterial({
@@ -1309,6 +1380,9 @@ export function createCharacter(
         ],
         24
       );
+  if (id === 'kylee') {
+    setSweaterHeightUv(torsoGeo, 0.0);
+  }
   const torso = new THREE.Mesh(ensureUv1(torsoGeo), spec.isCloaked ? robeMat : shirtMat);
   torso.position.y = 0.0;
   torso.scale.set(1, 1, spec.isCloaked ? 0.86 : 0.78);
@@ -1318,11 +1392,12 @@ export function createCharacter(
 
   // Sculpted shoulder girdle (or draped layered mantle capelet for Mysterious Figure)
   if (!spec.isCloaked) {
-    const shoulders = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.092, spec.shoulderSpan * 1.54, 8, 14),
-      shirtMat
-    );
-    shoulders.rotation.z = Math.PI / 2;
+    const shoulderGeo = new THREE.CapsuleGeometry(0.092, spec.shoulderSpan * 1.54, 8, 14);
+    shoulderGeo.rotateZ(Math.PI / 2);
+    if (id === 'kylee') {
+      setSweaterHeightUv(shoulderGeo, 0.545);
+    }
+    const shoulders = new THREE.Mesh(shoulderGeo, shirtMat);
     shoulders.position.y = 0.545;
     shoulders.scale.set(1, 1, 0.88);
     shoulders.castShadow = true;
@@ -1354,54 +1429,16 @@ export function createCharacter(
 
   // Outfit details (seams, collars, lapels, pockets, hoods, drawstrings)
   if (id === 'kylee') {
-    // Clean smooth contoured inner white tee panel (arc hugging the lathe torso — no sausage tubes!)
-    const teeMat = new THREE.MeshStandardMaterial({ color: 0xfffdfd, roughness: 0.72, side: THREE.DoubleSide });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.68 });
-    const teeGeo = new THREE.LatheGeometry(
-      [
-        new THREE.Vector2(0.199 * spec.torsoWidth, 0.02),
-        new THREE.Vector2(0.183 * spec.torsoWidth, 0.15),
-        new THREE.Vector2(0.213 * spec.torsoWidth, 0.3),
-        new THREE.Vector2(0.253 * spec.torsoWidth, 0.46),
-        new THREE.Vector2(0.236 * spec.torsoWidth, 0.56),
-        new THREE.Vector2(0.132, 0.595),
-      ],
-      14,
-      -0.36,
-      0.72
-    );
-    const teePanel = new THREE.Mesh(teeGeo, teeMat);
-    teePanel.scale.set(1, 1, 0.795);
-    chest.add(teePanel);
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.024, 8, 22), trimMat);
+    // Cozy ribbed white sweater crewneck collar & bottom hem matching her light blue & white stripes
+    const ribWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.88 });
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.028, 10, 24), ribWhiteMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 0.59;
-    const hemBand = new THREE.Mesh(new THREE.TorusGeometry(0.19 * spec.torsoWidth, 0.024, 8, 22), trimMat);
+    const hemBand = new THREE.Mesh(new THREE.TorusGeometry(0.194 * spec.torsoWidth, 0.028, 10, 24), ribWhiteMat);
     hemBand.rotation.x = Math.PI / 2;
-    hemBand.scale.set(1, 0.78, 1);
-    hemBand.position.y = 0.02;
+    hemBand.scale.set(1, 0.8, 1);
+    hemBand.position.y = 0.018;
     chest.add(collar, hemBand);
-
-    const trimCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.04, 0.138),
-      new THREE.Vector3(0, 0.18, 0.136),
-      new THREE.Vector3(0, 0.34, 0.158),
-      new THREE.Vector3(0, 0.48, 0.172),
-      new THREE.Vector3(0, 0.56, 0.138),
-    ]);
-    [-0.062, 0.062].forEach((bx) => {
-      const trim = new THREE.Mesh(new THREE.TubeGeometry(trimCurve, 12, 0.012, 8, false), trimMat);
-      trim.position.set(bx, 0, 0.002);
-      chest.add(trim);
-    });
-    const patch = new THREE.Mesh(
-      new THREE.CircleGeometry(0.038, 16),
-      new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 })
-    );
-    patch.position.set(0.125, 0.4, 0.165);
-    patch.rotation.y = 0.42;
-    chest.add(patch);
   } else if (id === 'chloe') {
     const collar = new THREE.Mesh(
       new THREE.TorusGeometry(0.118, 0.024, 8, 18),
@@ -2178,57 +2215,59 @@ export function createCharacter(
     const shoulder = new THREE.Group();
     shoulder.position.set(side * (spec.isCloaked ? 0.32 : spec.shoulderSpan), 0.545, 0);
 
-    const sCap = new THREE.Mesh(new THREE.SphereGeometry(0.068 * spec.limbScale, 12, 10), spec.isCloaked ? robeMat : sleeveMat);
+    const sCapGeo = new THREE.SphereGeometry(0.068 * spec.limbScale, 12, 10);
+    if (id === 'kylee') setSweaterHeightUv(sCapGeo, 0.545);
+    const sCap = new THREE.Mesh(sCapGeo, spec.isCloaked ? robeMat : sleeveMat);
     shoulder.add(sCap);
 
-    const upper = new THREE.Mesh(
-      new THREE.LatheGeometry(
-        [
-          new THREE.Vector2(0.0, -0.28),
-          new THREE.Vector2(0.056 * spec.limbScale, -0.28),
-          new THREE.Vector2(0.068 * spec.limbScale, -0.1),
-          new THREE.Vector2(0.066 * spec.limbScale, 0.0),
-          new THREE.Vector2(0.0, 0.0),
-        ],
-        14
-      ),
-      spec.isCloaked ? robeMat : sleeveMat
+    const upperGeo = new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(0.0, -0.28),
+        new THREE.Vector2(0.056 * spec.limbScale, -0.28),
+        new THREE.Vector2(0.068 * spec.limbScale, -0.1),
+        new THREE.Vector2(0.066 * spec.limbScale, 0.0),
+        new THREE.Vector2(0.0, 0.0),
+      ],
+      14
     );
+    if (id === 'kylee') setSweaterHeightUv(upperGeo, 0.545);
+    const upper = new THREE.Mesh(upperGeo, spec.isCloaked ? robeMat : sleeveMat);
     upper.castShadow = true;
     shoulder.add(upper);
 
     const forearm = new THREE.Group();
     forearm.position.set(0, -0.275, 0);
     const fullSleeve = spec.allBlackSuit || spec.isCloaked || id === 'crispy' || id === 'jd' || id === 'justin' || id === 'kylee';
+    const elbowGeo = new THREE.SphereGeometry(0.054 * spec.limbScale, 10, 8);
+    if (id === 'kylee') setSweaterHeightUv(elbowGeo, 0.27);
     const elbow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.054 * spec.limbScale, 10, 8),
+      elbowGeo,
       spec.isCloaked ? robeMat : fullSleeve ? sleeveMat : skinMat
     );
     forearm.add(elbow);
 
-    const lower = new THREE.Mesh(
-      spec.isCloaked
-        ? new THREE.LatheGeometry(
-            [
-              new THREE.Vector2(0.115, -0.26),
-              new THREE.Vector2(0.095, -0.14),
-              new THREE.Vector2(0.065, -0.02),
-              new THREE.Vector2(0.06, 0.0),
-            ],
-            16
-          )
-        : new THREE.LatheGeometry(
-            [
-              new THREE.Vector2(0.0, -0.255),
-              new THREE.Vector2(0.044 * spec.limbScale, -0.255),
-              new THREE.Vector2(0.054 * spec.limbScale, -0.08),
-              new THREE.Vector2(0.052 * spec.limbScale, 0.0),
-              new THREE.Vector2(0.0, 0.0),
-            ],
-            14
-          ),
-      spec.isCloaked ? robeMat : fullSleeve ? sleeveMat : skinMat
-    );
+    const lowerGeo = spec.isCloaked
+      ? new THREE.LatheGeometry(
+          [
+            new THREE.Vector2(0.115, -0.26),
+            new THREE.Vector2(0.095, -0.14),
+            new THREE.Vector2(0.065, -0.02),
+            new THREE.Vector2(0.06, 0.0),
+          ],
+          16
+        )
+      : new THREE.LatheGeometry(
+          [
+            new THREE.Vector2(0.0, -0.255),
+            new THREE.Vector2(0.044 * spec.limbScale, -0.255),
+            new THREE.Vector2(0.054 * spec.limbScale, -0.08),
+            new THREE.Vector2(0.052 * spec.limbScale, 0.0),
+            new THREE.Vector2(0.0, 0.0),
+          ],
+          14
+        );
+    if (id === 'kylee') setSweaterHeightUv(lowerGeo, 0.27);
+    const lower = new THREE.Mesh(lowerGeo, spec.isCloaked ? robeMat : fullSleeve ? sleeveMat : skinMat);
     lower.castShadow = true;
     forearm.add(lower);
 
@@ -2236,7 +2275,7 @@ export function createCharacter(
     if (fullSleeve && !spec.allBlackSuit) {
       const cuff = new THREE.Mesh(
         new THREE.TorusGeometry(spec.isCloaked ? 0.11 : 0.046 * spec.limbScale, 0.014, 8, 16),
-        spec.isCloaked ? robeTrimMat : id === 'kylee' ? new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }) : sleeveMat
+        spec.isCloaked ? robeTrimMat : id === 'kylee' ? new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.88 }) : sleeveMat
       );
       cuff.rotation.x = Math.PI / 2;
       cuff.position.y = -0.245;
