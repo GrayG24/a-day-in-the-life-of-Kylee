@@ -1,0 +1,6 @@
+{
+  "name": "KYLEE: The Chaos Chronicles",
+  "description": "Chapter One: The Unfortunate Adventures — a stylized 3D comedy adventure game featuring Times Square flight, a chaotic park encounter, a surreal fever dream, and a Bahamas sunset finale.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
