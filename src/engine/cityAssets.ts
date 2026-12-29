@@ -603,8 +603,8 @@ export function createParkBench(renderer?: THREE.WebGLRenderer): THREE.Group {
   const wood = new THREE.MeshStandardMaterial({
     color: 0x9b6437,
     roughness: 0.78,
-    normalMap: woodPBR?.normalMap,
-    aoMap: woodPBR?.aoMap,
+    normalMap: woodPBR?.normalMap ?? null,
+    aoMap: woodPBR?.aoMap ?? null,
     aoMapIntensity: 0.65,
   });
   const iron = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.74, roughness: 0.36 });

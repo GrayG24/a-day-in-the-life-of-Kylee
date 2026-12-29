@@ -1175,20 +1175,20 @@ export function createCharacter(
     : id === 'kylee'
       ? new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          map: kyleeSweaterTex,
-          normalMap: fabricPBR?.normalMap,
+          map: kyleeSweaterTex ?? null,
+          normalMap: fabricPBR?.normalMap ?? null,
           normalScale: new THREE.Vector2(0.45, 0.45),
-          aoMap: fabricPBR?.aoMap,
+          aoMap: fabricPBR?.aoMap ?? null,
           aoMapIntensity: 0.42,
           roughness: 0.88,
           metalness: 0.0,
         })
       : new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          map: shirtTex,
-          normalMap: fabricPBR?.normalMap,
+          map: shirtTex ?? null,
+          normalMap: fabricPBR?.normalMap ?? null,
           normalScale: new THREE.Vector2(0.35, 0.35),
-          aoMap: fabricPBR?.aoMap,
+          aoMap: fabricPBR?.aoMap ?? null,
           aoMapIntensity: 0.45,
           roughness: spec.isCloaked ? 0.92 : 0.78,
           metalness: 0.01,
@@ -1198,15 +1198,15 @@ export function createCharacter(
     : id === 'kylee'
       ? new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          map: kyleeSweaterTex,
-          normalMap: fabricPBR?.normalMap,
+          map: kyleeSweaterTex ?? null,
+          normalMap: fabricPBR?.normalMap ?? null,
           normalScale: new THREE.Vector2(0.45, 0.45),
           roughness: 0.88,
           metalness: 0.0,
         })
       : new THREE.MeshStandardMaterial({
           color: spec.sleeveHex,
-          normalMap: fabricPBR?.normalMap,
+          normalMap: fabricPBR?.normalMap ?? null,
           normalScale: new THREE.Vector2(0.32, 0.32),
           roughness: spec.isCloaked ? 0.92 : 0.76,
           metalness: 0.01,
@@ -1215,10 +1215,10 @@ export function createCharacter(
     ? shirtMat
     : new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: pantsTex,
-        normalMap: fabricPBR?.normalMap,
+        map: pantsTex ?? null,
+        normalMap: fabricPBR?.normalMap ?? null,
         normalScale: new THREE.Vector2(0.38, 0.38),
-        aoMap: fabricPBR?.aoMap,
+        aoMap: fabricPBR?.aoMap ?? null,
         aoMapIntensity: 0.45,
         roughness: 0.84,
         metalness: 0.01,
@@ -1235,9 +1235,9 @@ export function createCharacter(
   // Pelvis / Hips centered at body origin (pleated flared skirt for Chloe, tailored waistband for others)
   const robeMat = new THREE.MeshStandardMaterial({
     color: 0x1a1526,
-    normalMap: fabricPBR?.normalMap,
+    normalMap: fabricPBR?.normalMap ?? null,
     normalScale: new THREE.Vector2(0.55, 0.55),
-    aoMap: fabricPBR?.aoMap,
+    aoMap: fabricPBR?.aoMap ?? null,
     aoMapIntensity: 0.72,
     roughness: 0.92,
     metalness: 0.04,
@@ -3139,9 +3139,9 @@ export function createWoodenSpoon(renderer?: THREE.WebGLRenderer): THREE.Group {
   const woodPBR = renderer ? createPBRTextureSet(renderer, 'wood', 2, 3, 64) : undefined;
   const woodMat = new THREE.MeshStandardMaterial({
     color: 0xc2854d,
-    map: renderer ? createWoodGrainTexture(renderer) : undefined,
-    normalMap: woodPBR?.normalMap,
-    aoMap: woodPBR?.aoMap,
+    map: renderer ? createWoodGrainTexture(renderer) : null,
+    normalMap: woodPBR?.normalMap ?? null,
+    aoMap: woodPBR?.aoMap ?? null,
     aoMapIntensity: 0.65,
     roughness: 0.72,
     metalness: 0.04,
