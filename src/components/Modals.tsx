@@ -240,7 +240,7 @@ export function Modals({
             </div>
             <h2 className="font-display italic mt-1 text-3xl font-bold text-[#fff7fa]">Credits</h2>
             <p className="mt-2 text-sm text-pink-100/85">
-              KYLEE: The Chaos Chronicles — Chapter One: The Unfortunate Adventures
+              A Day in the Life of Kylee — Chapter One: The Unfortunate Adventures
             </p>
             <div className="coquette-lace-divider mt-4" />
             <div className="mt-5 space-y-3 text-sm">

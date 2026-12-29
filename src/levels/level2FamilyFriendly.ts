@@ -60,7 +60,6 @@ type L2Phase =
   | 'complete';
 
 const TOTAL_CAPS = 8;
-const TOTAL_DRONE_RINGS = 6;
 
 export async function createLevel2FamilyFriendly(
   renderer: THREE.WebGLRenderer,
@@ -586,12 +585,12 @@ export async function createLevel2FamilyFriendly(
   pond.position.set(-20, 0.05, 32);
   scene.add(pond);
 
-  // Park Trees encircling the world
+  // Park Trees encircling the world (strictly on grass, clear of walkways & roads!)
   const treeCoords: [number, number, number][] = [
-    [-22, -26, 1.25], [-34, -22, 1.4], [-38, -6, 1.15],
-    [16, -28, 1.3], [32, -24, 1.2], [38, -2, 1.35],
-    [36, 28, 1.4], [14, 34, 1.15], [-4, 36, 1.3],
-    [-34, 34, 1.25], [-42, 18, 1.3], [22, 34, 1.2],
+    [-22, -26, 1.25], [-34, -22, 1.4], [-38, -8, 1.15],
+    [16, -28, 1.3], [32, -24, 1.2], [38, -8.5, 1.35],
+    [36, 28, 1.4], [14, 34, 1.15], [-7.5, 36, 1.3],
+    [-34, 34, 1.25], [-40, 18, 1.3], [22, 34, 1.2],
   ];
   treeCoords.forEach(([tx, tz, sc], idx) => {
     const t = createParkTree(sc, idx * 0.37);
@@ -625,13 +624,13 @@ export async function createLevel2FamilyFriendly(
   playground.rotation.y = -0.35;
   scene.add(playground);
 
-  // Flowering park bushes & stone planters framing walkways, fountain, and gazebo
+  // Flowering park bushes planted strictly on GRASS lawns (never on concrete, patio, court, or parking lot!)
   const bushColors = [0xf472b6, 0xfbbf24, 0xc084fc, 0xfb7185];
   [
-    [-6.5, -6.5], [6.5, -6.5], [-6.8, -1.8], [6.8, -1.8],
+    [-16.8, -5.5], [16.8, -5.5], [-16.6, 5.6], [16.6, -2.0],
     [17, -11], [26.5, -18], [18, -19.5], [27, -10],
-    [-18, -8], [-22, 18], [14, 21], [-5.5, 20],
-    [5.5, 20], [-12, 27], [28, -2], [-28, -1],
+    [-23.5, -8.5], [-17.2, 22], [14.2, 26], [-5.8, 20],
+    [5.8, 20], [-10.5, 27.5], [34.2, -5.5], [-34, -1.2],
   ].forEach(([bx, bz], i) => {
     const bush = createParkBush(i % 4 !== 3, bushColors[i % bushColors.length]);
     bush.position.set(bx, 0.05, bz);
@@ -655,7 +654,7 @@ export async function createLevel2FamilyFriendly(
     scene.add(cafe);
   });
 
-  [[-11.8, 9.2], [11.8, 9.2], [-6.8, -12.5], [15.8, 4.5]].forEach(([tx, tz]) => {
+  [[-11.8, 9.2], [11.8, 9.2], [-6.8, -12.5], [14.2, 5.2]].forEach(([tx, tz]) => {
     const bin = createTrashBin();
     bin.position.set(tx, 0.08, tz);
     scene.add(bin);
@@ -724,29 +723,28 @@ export async function createLevel2FamilyFriendly(
     return { mesh: m, pos: new THREE.Vector3(cx, cy, cz), collected: false };
   });
 
-  // 6 Aerial Drone Checkpoints (visible during Drone Phase)
-  const droneRingCoords: THREE.Vector3[] = [
-    new THREE.Vector3(0, 6.0, 14),
-    new THREE.Vector3(16, 7.5, 10),
-    new THREE.Vector3(22, 8.5, -14),
-    new THREE.Vector3(0, 9.0, -22),
-    new THREE.Vector3(-18, 7.5, -10),
-    new THREE.Vector3(-12, 5.5, 10),
-  ];
-  const droneRings = droneRingCoords.map((pos, idx) => {
-    const m = new THREE.Mesh(
-      new THREE.TorusGeometry(2.6, 0.2, 8, 24),
-      new THREE.MeshStandardMaterial({
-        color: idx === 0 ? 0xfbbf24 : 0x38bdf8,
-        emissive: idx === 0 ? 0xf59e0b : 0x0ea5e9,
-        emissiveIntensity: idx === 0 ? 0.85 : 0.35,
-      })
-    );
-    m.position.copy(pos);
-    m.visible = false;
-    scene.add(m);
-    return { mesh: m, pos, passed: false };
+  // Direct lock-on target beacon above Crispy during Drone Phase (rings removed!)
+  const crispyTargetMarker = new THREE.Group();
+  const cRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.4, 1.95, 32),
+    new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
+  cRing.rotation.x = -Math.PI / 2;
+  cRing.position.y = 0.12;
+  const cArrowMat = new THREE.MeshStandardMaterial({
+    color: 0xfb7185,
+    emissive: 0xe11d48,
+    emissiveIntensity: 1.0,
+    roughness: 0.25,
   });
+  const cArrowTip = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.15, 4), cArrowMat);
+  cArrowTip.rotation.x = Math.PI;
+  cArrowTip.position.y = 3.2;
+  const cArrowStem = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.32), cArrowMat);
+  cArrowStem.position.y = 4.1;
+  crispyTargetMarker.add(cRing, cArrowTip, cArrowStem);
+  crispyTargetMarker.visible = false;
+  scene.add(crispyTargetMarker);
 
   // Definitive Creator Cast (using overhauled accurate characterBuilder!)
   const kylee = createCharacter('kylee', renderer);
@@ -825,7 +823,6 @@ export async function createLevel2FamilyFriendly(
   let greetedFriends = false;
   let impressedKylee = false;
   let capsFound = 0;
-  let droneRingsPassed = 0;
   let propsBlasted = 0;
   let stepCooldown = 0;
   let windActive = 0;
@@ -972,34 +969,32 @@ export async function createLevel2FamilyFriendly(
   };
 
   const tryInteract = () => {
-    // 1) Grab Bloom Sparkling Energy gift from McChaos patio
-    if (!hasGift && crispyPos.distanceTo(giftProp.position) < 4.5) {
+    // 1) Talk to Justin & JD at McChaos patio — they give you the Bloom!
+    const friendsPos = new THREE.Vector3(-10.8, 0.1, -13.6);
+    if ((!greetedFriends || !hasGift) && (crispyPos.distanceTo(friendsPos) < 5.4 || crispyPos.distanceTo(giftProp.position) < 4.5)) {
+      greetedFriends = true;
       hasGift = true;
       giftProp.visible = false;
-      score += 200;
+      score += 400;
       soundEngine.playSfx('impressChime');
-      showToast('GRABBED A BLOOM FOR KYLEE! +200');
-      return;
-    }
-    // 2) Chat with Justin & JD eating McDonald's
-    const friendsPos = new THREE.Vector3(-10.8, 0.1, -13.6);
-    if (!greetedFriends && crispyPos.distanceTo(friendsPos) < 5.2) {
-      greetedFriends = true;
-      score += 200;
-      soundEngine.playSfx('talkBlip');
       setDialogue(
         'JUSTIN & JD',
-        'Bro you really got her a Bloom? Watch out for Bazerk’s drone.',
+        'You got this bro. Here take this Bloom. She loves these.',
         '#10b981',
-        false
+        true
       );
-      showToast('CHECKED IN WITH JUSTIN & JD! +200');
+      showToast('RECEIVED BLOOM FROM JUSTIN & JD! +400');
       return;
     }
-    // 3) Expanded Crispy <-> Kylee banter -> Bazerk deliberately hijacks with his drone!
+    // 2) Cannot talk to Kylee until you have the Bloom!
     if (!impressedKylee && crispyPos.distanceTo(kylee.root.position) < 4.8) {
+      if (!hasGift) {
+        soundEngine.playSfx('uiClick', 0.8, 0.5);
+        showToast('Get the Bloom from Justin & JD first!');
+        return;
+      }
       impressedKylee = true;
-      score += hasGift ? 450 : 250;
+      score += 450;
       soundEngine.playSfx('impressChime');
       kylee.setExpression('happy');
       crispy.setExpression('happy');
@@ -1109,18 +1104,12 @@ export async function createLevel2FamilyFriendly(
     phaseTimer = 0;
     clearDialogue();
     setSceneIntro("CONTROLLING: BAZERK'S DRONE", 3.2);
-    dronePos.set(9.5, 4.8, 4.0);
+    dronePos.set(11.5, 5.2, 8.5);
     droneVel.set(0, 0, 0);
-    droneYaw = Math.PI * 0.45;
-    droneRings.forEach((r, i) => {
-      r.passed = false;
-      r.mesh.visible = true;
-      const mat = r.mesh.material as THREE.MeshStandardMaterial;
-      mat.color.setHex(i === 0 ? 0xfbbf24 : 0x38bdf8);
-      mat.emissive.setHex(i === 0 ? 0xf59e0b : 0x0ea5e9);
-    });
+    droneYaw = Math.atan2(dronePos.x - crispy.root.position.x, dronePos.z - crispy.root.position.z);
+    crispyTargetMarker.visible = true;
     soundEngine.playSfx('droneHum');
-    showToast('PILOT BAZERK’S DRONE — CLICK OR [F] FOR WIND GUST!');
+    showToast('FLY THE DRONE STRAIGHT AT CRISPY!');
   };
 
   const enterJoeRun = () => {
@@ -1128,11 +1117,11 @@ export async function createLevel2FamilyFriendly(
     phase = 'cineJoeRun';
     phaseTimer = 0;
     joe.root.visible = true;
-    joe.root.position.set(16, 0.1, 4.5);
+    joe.root.position.set(15.5, 0.1, 1.5);
     joe.setExpression('intense');
-    joeSpot.intensity = 2.8;
+    joeSpot.intensity = 3.2;
     setDialogue('JOE', 'NOT ON MY WATCH.', '#e2e8f0', false);
-    soundEngine.playSfx('dramaticBoom');
+    soundEngine.playSfx('dramaticBoom', 0.95, 0.9);
   };
 
   const enterDialogue2 = () => {
@@ -1148,7 +1137,8 @@ export async function createLevel2FamilyFriendly(
     if (phase !== 'cineDialogue2') return;
     phase = 'cineCutawayFood';
     phaseTimer = 0;
-    setDialogue('JUSTIN & JD', '...', '#10b981', false, () => enterFart());
+    soundEngine.playSfx('talkBlip', 0.95);
+    setDialogue('JUSTIN & JD', 'Yo what?', '#10b981', true, () => enterFart());
   };
 
   const enterFart = () => {
@@ -1169,17 +1159,17 @@ export async function createLevel2FamilyFriendly(
     phase = 'cineGust';
     phaseTimer = 0;
     setSceneIntro('BAZERK DIVE-BOMBS CRISPY!', 3.0);
-    droneRings.forEach((r) => (r.mesh.visible = false));
+    crispyTargetMarker.visible = false;
     crispy.root.position.set(0, 0.1, 2.2);
     crispy.root.rotation.y = Math.PI;
     crispyBody.setTranslation({ x: 0, y: 1.0, z: 2.2 }, true);
     bazerk.setExpression('happy');
     bazerk.root.lookAt(crispy.root.position.x, 0.1, crispy.root.position.z);
-    drone.root.position.set(9.2, 5.2, 7.6);
+    drone.root.position.set(2.4, 3.6, 5.2);
     setDialogue('BAZERK', 'Full power!! Aimed STRAIGHT at Crispy!! Content baby!!', '#38bdf8', false, () => enterJoeRun());
     soundEngine.playSfx('windGust');
     windActive = 1.0;
-    cine.addShake(0.95);
+    cine.addShake(1.1);
   };
 
   const resetLevel = () => {
@@ -1191,7 +1181,6 @@ export async function createLevel2FamilyFriendly(
     greetedFriends = false;
     impressedKylee = false;
     capsFound = 0;
-    droneRingsPassed = 0;
     propsBlasted = 0;
     windActive = 0;
     completeReported = false;
@@ -1224,10 +1213,7 @@ export async function createLevel2FamilyFriendly(
       c.collected = false;
       c.mesh.visible = true;
     });
-    droneRings.forEach((r) => {
-      r.passed = false;
-      r.mesh.visible = false;
-    });
+    crispyTargetMarker.visible = false;
     windProps.forEach((wp, i) => {
       wp.blasted = false;
       wp.body.setTranslation({ x: propSpecs[i][0], y: 1.0, z: propSpecs[i][1] }, true);
@@ -1416,12 +1402,10 @@ export async function createLevel2FamilyFriendly(
         });
 
         // Interactive prompts
-        if (!hasGift && crispyPos.distanceTo(giftProp.position) < 4.5) {
-          interactPrompt = 'Pick up Bloom for Kylee';
-        } else if (!greetedFriends && crispyPos.distanceTo(new THREE.Vector3(-10.8, 0.1, -13.6)) < 5.2) {
-          interactPrompt = 'Talk to Justin & JD';
+        if ((!greetedFriends || !hasGift) && (crispyPos.distanceTo(new THREE.Vector3(-10.8, 0.1, -13.6)) < 5.4 || crispyPos.distanceTo(giftProp.position) < 4.5)) {
+          interactPrompt = 'Talk to Justin & JD (Get Bloom)';
         } else if (crispyPos.distanceTo(kylee.root.position) < 4.8) {
-          interactPrompt = hasGift ? 'Impress Kylee with Bloom' : 'Talk to Kylee';
+          interactPrompt = hasGift ? 'Impress Kylee with Bloom' : 'Get the Bloom from Justin & JD first';
         }
 
         // Third-person camera follow
@@ -1467,32 +1451,14 @@ export async function createLevel2FamilyFriendly(
           lastHum = elapsed;
         }
 
-        // Check aerial drone checkpoints
-        const nextRing = droneRings.find((r) => !r.passed);
-        if (nextRing) {
-          nextRing.mesh.rotation.y = elapsed * 1.6;
-          if (dronePos.distanceTo(nextRing.pos) < 3.6) {
-            nextRing.passed = true;
-            nextRing.mesh.visible = false;
-            droneRingsPassed++;
-            score += 250;
-            soundEngine.playSfx('ringPass', 1.0 + droneRingsPassed * 0.06, 0.72);
-            const up = droneRings.find((r) => !r.passed);
-            if (up) {
-              const mat = up.mesh.material as THREE.MeshStandardMaterial;
-              mat.color.setHex(0xfbbf24);
-              mat.emissive.setHex(0xf59e0b);
-            } else {
-              soundEngine.playSfx('checkpoint');
-              showToast('CHECKPOINTS COMPLETE! SWOOP AT CRISPY!');
-            }
-          }
-        }
+        // Pulsing lock-on marker directly over Crispy — fly the drone straight at him!
+        crispyTargetMarker.visible = true;
+        crispyTargetMarker.position.set(crispy.root.position.x, 0, crispy.root.position.z);
+        crispyTargetMarker.children[0].scale.setScalar(1 + Math.sin(elapsed * 5.2) * 0.14);
+        crispyTargetMarker.children[1].position.y = 3.15 + Math.sin(elapsed * 4.8) * 0.35;
+        crispyTargetMarker.children[2].position.y = 4.05 + Math.sin(elapsed * 4.8) * 0.35;
 
-        if (droneRingsPassed >= 3 && dronePos.distanceTo(crispy.root.position) < 6.0 && phaseTimer > 3.0) {
-          startCinematic();
-        }
-        if (droneRingsPassed === TOTAL_DRONE_RINGS && propsBlasted >= 2 && phaseTimer > 4.0) {
+        if (dronePos.distanceTo(crispy.root.position) < 4.8) {
           startCinematic();
         }
 
@@ -1502,23 +1468,23 @@ export async function createLevel2FamilyFriendly(
         tmpLook.set(dronePos.x + fwd.x * 5, dronePos.y - 0.3, dronePos.z + fwd.z * 5);
         cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 56, damp: 6.2 }, dt);
       } else if (phase === 'cineGust') {
-        // Bazerk intentionally locks onto Crispy and dive-bombs straight at him!
-        const targetPos = new THREE.Vector3(
-          crispy.root.position.x,
-          Math.max(1.8, crispy.root.position.y + 0.9),
-          crispy.root.position.z + 1.6
-        );
-        const attackPos = phaseTimer < 0.55
-          ? new THREE.Vector3(0.4, 3.8 - phaseTimer * 1.4, 7.8 - phaseTimer * 7.2)
-          : targetPos;
-        drone.root.position.lerp(attackPos, dt * 4.5);
-        drone.root.lookAt(crispy.root.position.x, crispy.root.position.y + 1.2, crispy.root.position.z);
-        drone.animate(elapsed, 1.0);
-        windActive = 1.0;
+        // Drone dive-bombs Crispy, then stays hovering right beside Kylee so Joe breaks it there!
+        const hoverNearKylee = new THREE.Vector3(kylee.root.position.x + 1.35, 2.0, kylee.root.position.z + 0.3);
+        const attackPos = phaseTimer < 0.7
+          ? new THREE.Vector3(crispy.root.position.x, 2.2, crispy.root.position.z + 1.6)
+          : hoverNearKylee;
+        drone.root.position.lerp(attackPos, dt * 4.8);
+        if (phaseTimer < 0.7) {
+          drone.root.lookAt(crispy.root.position.x, crispy.root.position.y + 1.2, crispy.root.position.z);
+        } else {
+          drone.root.lookAt(kylee.root.position.x, 1.5, kylee.root.position.z);
+        }
+        drone.animate(elapsed, phaseTimer < 0.9 ? 1.0 : 0.45);
+        windActive = phaseTimer < 1.1 ? 1.0 : 0.25;
 
         // Launch Crispy backward & tumbling once the drone blasts right into him!
         const hitT = Math.max(0, Math.min(1, (phaseTimer - 0.35) / 1.95));
-        crispy.root.position.set(hitT * 2.5, 0.1 + Math.sin(hitT * Math.PI) * 7.8, 2.2 - hitT * 14.5);
+        crispy.root.position.set(hitT * 2.5, 0.1 + Math.sin(hitT * Math.PI) * 8.2, 2.2 - hitT * 14.5);
         crispy.animate(elapsed * 1.6, hitT < 0.01 ? 'shock' : hitT < 0.98 ? 'flying' : 'land', 1.25);
         crispy.setExpression('shock');
         kylee.setExpression('shock');
@@ -1527,54 +1493,83 @@ export async function createLevel2FamilyFriendly(
         kylee.animate(elapsed, 'shock', 1.0);
         cine.follow(
           {
-            position: tmpPos.set(-8.5, 4.2, 10.5),
-            lookAt: tmpLook.set(crispy.root.position.x * 0.5, 2.4, crispy.root.position.z * 0.5),
-            fov: 52,
-            damp: 4.5,
+            position: tmpPos.set(-7.8, 3.6, 8.8),
+            lookAt: tmpLook.set(crispy.root.position.x * 0.45, 2.2, crispy.root.position.z * 0.35),
+            fov: THREE.MathUtils.lerp(54, 42, Math.min(1, phaseTimer / 1.8)),
+            damp: 4.8,
+            roll: -0.04,
           },
           dt
         );
-        if (phaseTimer > 2.3 && !dialogue) {
+        if (phaseTimer > 2.35 && !dialogue) {
           enterJoeRun();
         }
       } else if (phase === 'cineJoeRun') {
-        const t = Math.min(1, phaseTimer / 1.4);
-        joe.root.position.set(THREE.MathUtils.lerp(16, 0.8, t), 0.1 + Math.sin(t * Math.PI) * 0.25, THREE.MathUtils.lerp(4.5, 5.2, t));
-        joe.root.rotation.y = -Math.PI * 0.55;
-        joe.animate(elapsed, 'run', 1.25);
+        const t = Math.min(1, phaseTimer / 1.35);
+        const targetJoeX = kylee.root.position.x + 2.8;
+        const targetJoeZ = kylee.root.position.z + 3.4;
+        joe.root.position.set(
+          THREE.MathUtils.lerp(15.5, targetJoeX, t),
+          0.1 + Math.sin(t * Math.PI) * 0.25,
+          THREE.MathUtils.lerp(1.5, targetJoeZ, t)
+        );
+        joe.root.rotation.y = Math.atan2(targetJoeX - 15.5, targetJoeZ - 1.5);
+        joe.animate(elapsed, 'run', 1.3);
         joeSpot.target.position.copy(joe.root.position);
         joeSpot.target.updateMatrixWorld();
+        drone.root.position.lerp(
+          new THREE.Vector3(kylee.root.position.x + 2.0, 2.0, kylee.root.position.z + 2.4),
+          dt * 6
+        );
         drone.animate(elapsed, 0.4);
-        cine.frameSubject(joe.root.position, -0.5, { right: -3.2, up: 1.5, forward: 5.5 }, 1.2, dt, { fov: 46, damp: 5.5 });
-        if (phaseTimer > 1.45) {
+        cine.frameSubject(joe.root.position, -1.2, { right: -3.2, up: 1.4, forward: 6.0 }, 1.25, dt, {
+          fov: 46,
+          damp: 5.8,
+          roll: 0.03,
+        });
+        if (phaseTimer > 1.4) {
           phase = 'cineSmash';
           phaseTimer = 0;
           soundEngine.playSfx('droneBreak');
-          spawnDebris(drone.root.position.clone(), 28, 0x334155, 0.22);
-          spawnDebris(drone.root.position.clone(), 12, 0x38bdf8, 0.14);
+          soundEngine.playSfx('dramaticBoom', 0.85, 0.75);
+          spawnDebris(drone.root.position.clone(), 34, 0x334155, 0.24);
+          spawnDebris(drone.root.position.clone(), 16, 0x38bdf8, 0.16);
           drone.root.visible = false;
-          cine.addShake(1.4);
+          cine.addShake(1.7);
         }
       } else if (phase === 'cineSmash') {
-        joe.root.rotation.y = Math.PI * 0.05;
-        joe.animate(elapsed, 'attack', 1.2);
-        cine.frameSubject(joe.root.position, 0.1, { right: 2.2, up: 1.4, forward: 5.2 }, 1.4, dt, { fov: 42, damp: 6.5 });
-        if (phaseTimer > 1.8) {
+        const yawToKylee = Math.atan2(
+          kylee.root.position.x - joe.root.position.x,
+          kylee.root.position.z - joe.root.position.z
+        );
+        joe.root.rotation.y = yawToKylee;
+        joe.animate(elapsed, 'attack', 1.25);
+        cine.frameSubject(joe.root.position, yawToKylee, { right: 2.8, up: 1.35, forward: 5.2 }, 1.35, dt, {
+          fov: 42,
+          damp: 6.8,
+          roll: -0.04,
+        });
+        if (phaseTimer > 1.75) {
           phase = 'cineZoomJoe';
           phaseTimer = 0;
           clearDialogue();
-          soundEngine.playSfx('dramaticBoom', 1.1, 0.8);
+          soundEngine.playSfx('dramaticBoom', 1.1, 0.85);
         }
       } else if (phase === 'cineZoomJoe') {
-        joe.root.lookAt(kylee.root.position.x, 0.1, kylee.root.position.z);
+        const yawToKylee = Math.atan2(
+          kylee.root.position.x - joe.root.position.x,
+          kylee.root.position.z - joe.root.position.z
+        );
+        joe.root.rotation.y = yawToKylee;
         joeBeam.visible = true;
         joeBeam.position.set(joe.root.position.x, 8.0, joe.root.position.z);
-        lookVecA.set(kylee.root.position.x, 1.55, kylee.root.position.z);
+        lookVecA.set(kylee.root.position.x, 1.56, kylee.root.position.z);
         lookVecB.set(joe.root.position.x, 1.62, joe.root.position.z);
         joe.setLookTarget(lookVecA);
         kylee.setLookTarget(lookVecB);
         joe.animate(elapsed, 'idle', 0.6);
-        // True world-space front vector from Joe -> Kylee so camera ALWAYS faces Joe's eyes/shades!
+        kylee.animate(elapsed, 'shock', 0.6);
+        // Unobstructed dolly push-in clearly framing Joe staring straight at Kylee
         const jFwd = new THREE.Vector3(
           kylee.root.position.x - joe.root.position.x,
           0,
@@ -1583,27 +1578,32 @@ export async function createLevel2FamilyFriendly(
         const jRight = new THREE.Vector3(-jFwd.z, 0, jFwd.x);
         tmpPos
           .copy(joe.root.position)
-          .addScaledVector(jFwd, 2.55)
-          .addScaledVector(jRight, 0.35);
-        tmpPos.y = joe.root.position.y + 1.58;
-        tmpLook.set(joe.root.position.x, joe.root.position.y + 1.6, joe.root.position.z);
-        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 32, damp: 6.0, roll: -0.03 }, dt);
-        if (phaseTimer > 1.8) {
+          .addScaledVector(jFwd, 2.85)
+          .addScaledVector(jRight, 0.58);
+        tmpPos.y = joe.root.position.y + 1.56;
+        tmpLook.set(joe.root.position.x, joe.root.position.y + 1.58, joe.root.position.z);
+        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 38, damp: 6.2, roll: -0.03 }, dt);
+        if (phaseTimer > 1.75) {
           phase = 'cineDialogue1';
           phaseTimer = 0;
           setDialogue('JOE', 'Are you into fart stuff?', '#e2e8f0', true, () => enterDialogue2());
           soundEngine.playSfx('talkBlip');
         }
       } else if (phase === 'cineDialogue1') {
-        joe.root.lookAt(kylee.root.position.x, 0.1, kylee.root.position.z);
+        const yawToKylee = Math.atan2(
+          kylee.root.position.x - joe.root.position.x,
+          kylee.root.position.z - joe.root.position.z
+        );
+        joe.root.rotation.y = yawToKylee;
         joeBeam.visible = true;
         joeBeam.position.set(joe.root.position.x, 8.0, joe.root.position.z);
-        lookVecA.set(kylee.root.position.x, 1.55, kylee.root.position.z);
+        lookVecA.set(kylee.root.position.x, 1.56, kylee.root.position.z);
         lookVecB.set(joe.root.position.x, 1.62, joe.root.position.z);
         joe.setLookTarget(lookVecA);
         kylee.setLookTarget(lookVecB);
         joe.animate(elapsed, 'talk', 1.0);
-        // Tight direct front-on close-up centered on Joe's face!
+        kylee.animate(elapsed, 'shock', 0.5);
+        // Clear unobstructed front-on close-up centered on Joe's face staring at Kylee
         const jFwd = new THREE.Vector3(
           kylee.root.position.x - joe.root.position.x,
           0,
@@ -1612,20 +1612,24 @@ export async function createLevel2FamilyFriendly(
         const jRight = new THREE.Vector3(-jFwd.z, 0, jFwd.x);
         tmpPos
           .copy(joe.root.position)
-          .addScaledVector(jFwd, 1.95)
-          .addScaledVector(jRight, 0.22);
-        tmpPos.y = joe.root.position.y + 1.64;
-        tmpLook.set(joe.root.position.x, joe.root.position.y + 1.62, joe.root.position.z);
-        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 28, damp: 6.5 }, dt);
+          .addScaledVector(jFwd, 2.45)
+          .addScaledVector(jRight, 0.42);
+        tmpPos.y = joe.root.position.y + 1.6;
+        tmpLook.set(joe.root.position.x, joe.root.position.y + 1.58, joe.root.position.z);
+        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 34, damp: 6.8 }, dt);
       } else if (phase === 'cineDialogue2') {
         joeBeam.visible = false;
-        kylee.root.lookAt(joe.root.position.x, 0.1, joe.root.position.z);
-        lookVecA.set(kylee.root.position.x, 1.55, kylee.root.position.z);
+        const yawToJoe = Math.atan2(
+          joe.root.position.x - kylee.root.position.x,
+          joe.root.position.z - kylee.root.position.z
+        );
+        kylee.root.rotation.y = yawToJoe;
+        lookVecA.set(kylee.root.position.x, 1.56, kylee.root.position.z);
         lookVecB.set(joe.root.position.x, 1.62, joe.root.position.z);
         joe.setLookTarget(lookVecA);
         kylee.setLookTarget(lookVecB);
         kylee.animate(elapsed, 'talk', 1.0);
-        // True world-space front vector from Kylee -> Joe so camera aims directly at Kylee's face!
+        // Clear unobstructed reverse close-up on Kylee!
         const kFwd = new THREE.Vector3(
           joe.root.position.x - kylee.root.position.x,
           0,
@@ -1634,11 +1638,11 @@ export async function createLevel2FamilyFriendly(
         const kRight = new THREE.Vector3(-kFwd.z, 0, kFwd.x);
         tmpPos
           .copy(kylee.root.position)
-          .addScaledVector(kFwd, 2.2)
-          .addScaledVector(kRight, -0.25);
-        tmpPos.y = kylee.root.position.y + 1.58;
+          .addScaledVector(kFwd, 2.55)
+          .addScaledVector(kRight, -0.45);
+        tmpPos.y = kylee.root.position.y + 1.56;
         tmpLook.set(kylee.root.position.x, kylee.root.position.y + 1.54, kylee.root.position.z);
-        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 31, damp: 6.5 }, dt);
+        cine.follow({ position: tmpPos, lookAt: tmpLook, fov: 36, damp: 7.0, roll: 0.03 }, dt);
       } else if (phase === 'cineCutawayFood') {
         // Cutaway clearly showing Justin (lean, fair) & JD (Black, emerald hoodie) eating McDonald's!
         lookVecA.set(jd.root.position.x, 1.55, jd.root.position.z);
@@ -1693,7 +1697,8 @@ export async function createLevel2FamilyFriendly(
       postFx.render(elapsed);
 
       const isCine = phase.startsWith('cine');
-      const objDone = (hasGift ? 1 : 0) + (greetedFriends ? 1 : 0) + (impressedKylee ? 1 : 0) + (droneRingsPassed >= 3 ? 1 : 0);
+      const droneDist = phase === 'dronePlay' ? dronePos.distanceTo(crispy.root.position) : null;
+      const objDone = (hasGift ? 1 : 0) + (greetedFriends ? 1 : 0) + (impressedKylee ? 1 : 0) + (isCine || phase === 'complete' ? 1 : 0);
 
       opts.onHud({
         phase,
@@ -1708,25 +1713,25 @@ export async function createLevel2FamilyFriendly(
         objective:
           phase === 'crispyWalk'
             ? !hasGift
-              ? 'Grab a Bloom at McChaos patio, say hi to Justin & JD, then impress Kylee.'
+              ? 'Talk to Justin & JD at McChaos patio to get Kylee’s Bloom!'
               : 'Head to Kylee in the plaza with her Bloom and press E!'
             : phase === 'dronePlay'
-            ? `Fly through checkpoints (${droneRingsPassed}/${TOTAL_DRONE_RINGS}) & blast props (${propsBlasted}/4), then swoop at Crispy!`
+            ? 'Fly Bazerk’s drone straight at Crispy!'
             : '',
         objectives:
           phase === 'crispyWalk'
             ? [
-                { id: 'bloom', label: 'Grab Bloom (McChaos)', done: hasGift },
-                { id: 'friends', label: 'Greet Justin & JD', done: greetedFriends },
-                { id: 'kylee', label: 'Impress Kylee', done: impressedKylee },
+                { id: 'friends', label: 'Get Bloom from Justin & JD', done: hasGift },
+                { id: 'kylee', label: 'Impress Kylee (Needs Bloom)', done: impressedKylee },
               ]
             : phase === 'dronePlay'
             ? [
-                { id: 'drings', label: 'Drone Checkpoints', done: droneRingsPassed >= TOTAL_DRONE_RINGS, progress: `${droneRingsPassed}/${TOTAL_DRONE_RINGS}` },
-                { id: 'props', label: 'Blast Park Props (Click/F)', done: propsBlasted >= 4, progress: `${propsBlasted}/4` },
+                { id: 'target', label: 'Fly Straight at Crispy', done: false, progress: `${(droneDist ?? 0).toFixed(1)}m` },
+                { id: 'props', label: 'Optional: Blast Park Props (Click/F)', done: propsBlasted >= 2, progress: `${propsBlasted}/2` },
               ]
             : undefined,
         collectibles: { label: 'Caps', found: capsFound, total: TOTAL_CAPS },
+        distanceToTarget: droneDist,
         score,
         elapsedTime: totalTime,
         interactPrompt,
@@ -1735,7 +1740,7 @@ export async function createLevel2FamilyFriendly(
           phase === 'crispyWalk'
             ? 'WASD Move · Mouse/Drag Camera · Space Jump · Shift Sprint · E Interact'
             : phase === 'dronePlay'
-            ? 'WASD Fly · Space Up · Shift Down · Click/F Wind Gust'
+            ? 'WASD Fly · Space Up · Shift Down · Click/F Wind Gust · Ram Crispy!'
             : undefined,
         dialogue: dialogue
           ? {
@@ -1748,7 +1753,7 @@ export async function createLevel2FamilyFriendly(
         letterbox: isCine,
         blurAmount,
         fadeBlack,
-        skipPrompt: phase === 'dronePlay' && droneRingsPassed >= 2,
+        skipPrompt: phase === 'dronePlay' && phaseTimer > 3.5,
         banner:
           phase === 'complete'
             ? {

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Circle, Compass, FastForward, Heart, Pause, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { HudSnapshot } from '../types/game';
 import { CoquetteBow } from './MainMenu';
@@ -36,8 +37,66 @@ export function HudOverlay({
   const blurStrength = hud.blurAmount ? Math.min(1, hud.blurAmount) : 0;
   const vignette = hud.vignetteStrength ?? 0;
 
+  // Show instructions centered prominently for 2 seconds when a new level/phase starts, then minimize to the corner
+  const lastShownKeyRef = useRef<string>('');
+  const centerTimerRef = useRef<number | null>(null);
+  const [showCenterInstructions, setShowCenterInstructions] = useState(false);
+
+  const objectiveKey = `${levelNumber}:${hud.phase}`;
+  const blockedByOverlay = !hud.objective || hasBanner || Boolean(hud.dialogue) || Boolean(hud.letterbox);
+
+  useEffect(() => {
+    if (blockedByOverlay) {
+      if (centerTimerRef.current !== null) {
+        window.clearTimeout(centerTimerRef.current);
+        centerTimerRef.current = null;
+      }
+      setShowCenterInstructions(false);
+      return;
+    }
+    if (objectiveKey !== lastShownKeyRef.current) {
+      lastShownKeyRef.current = objectiveKey;
+      setShowCenterInstructions(true);
+      if (centerTimerRef.current !== null) {
+        window.clearTimeout(centerTimerRef.current);
+      }
+      centerTimerRef.current = window.setTimeout(() => {
+        centerTimerRef.current = null;
+        setShowCenterInstructions(false);
+      }, 2000);
+    }
+  }, [objectiveKey, blockedByOverlay]);
+
+  useEffect(() => {
+    return () => {
+      if (centerTimerRef.current !== null) {
+        window.clearTimeout(centerTimerRef.current);
+        centerTimerRef.current = null;
+      }
+    };
+  }, []);
+
   return (
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+      {/* Center-of-screen instruction callout that minimizes smoothly to the corner */}
+      {showCenterInstructions && hud.objective && !hasBanner && !hud.dialogue && !hud.letterbox && (
+        <div className="pointer-events-none fixed inset-0 z-25 flex items-center justify-center px-6">
+          <div className="coquette-card-solid animate-banner-pop max-w-lg w-full rounded-3xl px-7 py-5 text-center shadow-[0_20px_60px_rgba(20,6,28,0.65)]">
+            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200">
+              <Sparkles className="h-3.5 w-3.5 text-pink-300" />
+              <span>Level {levelNumber} · {hud.phaseLabel || levelTitle}</span>
+            </div>
+            <div className="font-display mt-2 text-xl sm:text-2xl font-bold text-[#fff8fb] leading-snug">
+              {hud.objective}
+            </div>
+            {hud.controlsHint && (
+              <div className="mt-3 text-xs font-medium text-pink-200/90">
+                {hud.controlsHint}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* Subtle atmospheric vignette during tension / slow-mo */}
       {vignette > 0.02 && (
         <div
@@ -159,7 +218,7 @@ export function HudOverlay({
               </>
             )}
           </div>
-          {hud.objective && !hasBanner && (
+          {hud.objective && !hasBanner && !showCenterInstructions && (
             <div className="mt-1 text-sm font-medium text-pink-50 leading-snug">{hud.objective}</div>
           )}
           {hud.objectives && hud.objectives.length > 0 && !hasBanner && !hud.letterbox && (

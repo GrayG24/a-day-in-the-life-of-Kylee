@@ -104,7 +104,7 @@ export function disposeSceneResources(scene: THREE.Scene): void {
       for (const m of matList) {
         materials.add(m);
         for (const val of Object.values(m)) {
-          if (val && (val as THREE.Texture).isTexture) {
+          if (val && (val as THREE.Texture).isTexture && !(val as THREE.Texture).userData?.persistent) {
             textures.add(val as THREE.Texture);
           }
         }

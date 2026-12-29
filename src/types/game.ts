@@ -151,7 +151,7 @@ export const LEVELS: LevelMeta[] = [
   {
     id: 'level3',
     number: '03',
-    title: 'Vice Escape',
+    title: 'Jadih',
     location: 'Vice Boulevard → Sky → The Bahamas',
     summary: 'Escape Vice City cops with Jadih, take off on a private jet, dodge fighter jet bullets and missiles, crash-land in the ocean, and wake up in the Bahamas.',
     accent: '#22d3ee',

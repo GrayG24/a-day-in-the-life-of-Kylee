@@ -1884,12 +1884,13 @@ export async function createLevel3ViceChase(
         const jx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
         const jy = shake > 0 ? (Math.random() - 0.5) * shake * 0.7 : 0;
         if (phase === 'wakeIntro') {
-          const sw = Math.sin(elapsed * 0.55) * 0.55;
-          tmpCamTarget.set(carX + 1.15 + sw, 2.35, -4.35);
-          tmpLookTarget.set(carX + 0.05, 1.38, 0.2);
-          camera.position.lerp(tmpCamTarget, Math.min(1, dt * 5));
+          const sw = Math.sin(elapsed * 0.65) * 0.72;
+          const push = Math.min(1, phaseTimer / 4.5);
+          tmpCamTarget.set(carX + THREE.MathUtils.lerp(1.45, 0.75, push) + sw, THREE.MathUtils.lerp(2.05, 2.5, push), THREE.MathUtils.lerp(-3.8, -4.9, push));
+          tmpLookTarget.set(carX + 0.05, 1.38, 0.25);
+          camera.position.lerp(tmpCamTarget, Math.min(1, dt * 5.2));
           camera.lookAt(tmpLookTarget);
-          camera.fov = THREE.MathUtils.lerp(camera.fov, 46, dt * 4);
+          camera.fov = THREE.MathUtils.lerp(camera.fov, THREE.MathUtils.lerp(38, 48, push), dt * 4);
           camera.updateProjectionMatrix();
         } else if (phase === 'chase') {
           const targetFov = nitroActive ? 68 : carY > 0.5 ? 64 : 54 + Math.max(0, (activeSpeed - 30) * 0.22);
@@ -1996,17 +1997,18 @@ export async function createLevel3ViceChase(
             });
           }
 
-          // Hero side-rear takeoff camera
+          // Dramatic low-angle runway hero camera sweeping up behind the soaring jet wing
           const pan = Math.min(1, phaseTimer / 6.0);
+          const easePan = pan * pan * (3 - 2 * pan);
           tmpCamTarget.set(
-            THREE.MathUtils.lerp(18, 4.5, pan),
-            THREE.MathUtils.lerp(5.2, planeY + 5.8, pan),
-            THREE.MathUtils.lerp(12, 22, pan)
+            THREE.MathUtils.lerp(16.5, 4.2, easePan),
+            THREE.MathUtils.lerp(2.8, planeY + 5.2, easePan),
+            THREE.MathUtils.lerp(9.5, 21.5, easePan)
           );
-          tmpLookTarget.set(0, planeY + 0.8, -12);
-          camera.position.lerp(tmpCamTarget, Math.min(1, dt * 4.5));
+          tmpLookTarget.set(0, planeY + 1.1, -14);
+          camera.position.lerp(tmpCamTarget, Math.min(1, dt * 5.0));
           camera.lookAt(tmpLookTarget);
-          camera.fov = THREE.MathUtils.lerp(camera.fov, 54, dt * 3);
+          camera.fov = THREE.MathUtils.lerp(camera.fov, THREE.MathUtils.lerp(42, 56, easePan), dt * 3.5);
           camera.updateProjectionMatrix();
 
           if (phaseTimer >= 6.4) {

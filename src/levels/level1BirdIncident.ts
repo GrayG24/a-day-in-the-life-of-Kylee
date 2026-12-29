@@ -63,7 +63,6 @@ interface RecordedFrame {
 }
 
 const TOTAL_FOOD_TARGETS = 3;
-const TOTAL_RINGS = 8;
 const TOTAL_FEATHERS = 10;
 const DROP_START_HEIGHT = 138;
 const KYLEE_HIT_RADIUS = 4.6;
@@ -97,18 +96,22 @@ export async function createLevel1BirdIncident(
     vignette: 0.22,
   });
 
-  // Cohesive nighttime Times Square lighting with soft PCF shadows
-  scene.add(createSkyDome('#05091a', '#1b1d42', '#472a57', 1500));
-  scene.add(new THREE.HemisphereLight(0x9dc2f2, 0x2f202c, 0.88));
+  // Vibrant twilight-to-midnight Times Square lighting with soft PCF shadows
+  scene.add(createSkyDome('#08102a', '#282256', '#7b3668', 1500));
+  scene.add(new THREE.HemisphereLight(0xb8d8ff, 0x3b2436, 1.08));
 
-  const moonKey = new THREE.DirectionalLight(0xe4eeff, 1.45);
+  const moonKey = new THREE.DirectionalLight(0xeef4ff, 1.75);
   moonKey.position.set(110, 210, 125);
   configureSoftShadow(moonKey, 155, 420, 4);
   scene.add(moonKey);
 
-  const cityWarmFill = new THREE.DirectionalLight(0xffb8d9, 0.58);
+  const cityWarmFill = new THREE.DirectionalLight(0xffb8d9, 0.85);
   cityWarmFill.position.set(-120, 82, -95);
   scene.add(cityWarmFill);
+
+  const plazaCyanRim = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+  plazaCyanRim.position.set(85, 65, -140);
+  scene.add(plazaCyanRim);
 
   // Subtle upward volumetric skyline glow shafts framing Midtown
   [
@@ -118,7 +121,7 @@ export async function createLevel1BirdIncident(
     [-110, 0, -180, 0xa855f7],
     [110, 0, -180, 0xec4899],
   ].forEach(([bx, by, bz, col]) => {
-    const shaft = createVolumetricBeam(col, 24, 3.2, 220, 0.06);
+    const shaft = createVolumetricBeam(col, 24, 3.2, 220, 0.085);
     shaft.position.set(bx, by + 110, bz);
     shaft.rotation.z = bx < 0 ? -0.14 : bx > 0 ? 0.14 : 0;
     scene.add(shaft);
@@ -220,7 +223,8 @@ export async function createLevel1BirdIncident(
   });
 
   // Curated Streetlights, Traffic Signals, Subway Entrances, Hot Dog Carts, Hydrants, Bollards, Newsstands & Benches
-  [-210, -165, -125, -82, -52, -24, 24, 52, 82, 125, 165, 210].forEach((sz) => {
+  // Every prop placed strictly on sidewalks outside road lanes & cross-streets!
+  [-210, -160, -120, -106, -74, -52, -24, 24, 52, 74, 106, 120, 160, 210].forEach((sz) => {
     const nearCenter = Math.abs(sz) <= 90;
     const slW = createStreetLight(nearCenter);
     slW.position.set(-19.2, 0, sz);
@@ -241,10 +245,10 @@ export async function createLevel1BirdIncident(
   });
 
   [
-    [-18.8, -15.5, 0],
-    [18.8, 15.5, Math.PI],
-    [-18.8, -104, 0],
-    [18.8, 104, Math.PI],
+    [-19.2, -17.5, 0],
+    [19.2, 17.5, Math.PI],
+    [-19.2, -105, 0],
+    [19.2, 105, Math.PI],
   ].forEach(([tx, tz, ry]) => {
     const ts = createTrafficSignal();
     ts.position.set(tx, 0, tz);
@@ -286,12 +290,17 @@ export async function createLevel1BirdIncident(
     h.position.set(hx, 0, hz);
     scene.add(h);
   });
-  [-8, -5, -2, 2, 5, 8].forEach((bx) => {
+  // Curbside bollards cleanly framing sidewalk corners (never in roadway!)
+  [20, 23, 26, 29].forEach((bz) => {
     const b1 = createStreetBollard();
-    b1.position.set(bx, 0, -22.5);
+    b1.position.set(-18.8, 0, bz);
     const b2 = createStreetBollard();
-    b2.position.set(bx, 0, 22.5);
-    scene.add(b1, b2);
+    b2.position.set(18.8, 0, -bz);
+    const b3 = createStreetBollard();
+    b3.position.set(-18.8, 0, -bz);
+    const b4 = createStreetBollard();
+    b4.position.set(18.8, 0, bz);
+    scene.add(b1, b2, b3, b4);
   });
   [
     [-22.2, -24, Math.PI / 2],
@@ -304,7 +313,7 @@ export async function createLevel1BirdIncident(
     news.rotation.y = ry;
     scene.add(news);
   });
-  [[-20.6, -10], [20.6, 10], [-20.6, 46], [20.6, -46]].forEach(([bx, bz]) => {
+  [[-21.2, -26], [21.2, 26], [-21.2, 46], [21.2, -46]].forEach(([bx, bz]) => {
     const bench = createParkBench(renderer);
     bench.position.set(bx, 0, bz);
     bench.rotation.y = bx < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -313,10 +322,10 @@ export async function createLevel1BirdIncident(
 
   // Rich Midtown street props: bus shelters, flower planters, trash bins & bistro café sets
   [
-    [-21.2, -38, Math.PI / 2],
-    [21.2, 38, -Math.PI / 2],
-    [-21.2, 74, Math.PI / 2],
-    [21.2, -74, -Math.PI / 2],
+    [-21.6, -38, Math.PI / 2],
+    [21.6, 38, -Math.PI / 2],
+    [-21.6, 70, Math.PI / 2],
+    [21.6, -70, -Math.PI / 2],
   ].forEach(([bx, bz, ry]) => {
     const shelter = createBusShelter();
     shelter.position.set(bx, 0, bz);
@@ -326,9 +335,9 @@ export async function createLevel1BirdIncident(
 
   const planterCols = [0xf472b6, 0xfbbf24, 0x38bdf8, 0xc084fc];
   [
-    [-19.8, -18], [19.8, -18], [-19.8, 18], [19.8, 18],
-    [-19.8, -60], [19.8, -60], [-19.8, 60], [19.8, 60],
-    [-14, -22.5], [14, 22.5],
+    [-20.6, -20], [20.6, -20], [-20.6, 20], [20.6, 20],
+    [-20.6, -60], [20.6, -60], [-20.6, 60], [20.6, 60],
+    [-21.5, -30], [21.5, 30],
   ].forEach(([px, pz], idx) => {
     const planter = createStreetPlanter(planterCols[idx % planterCols.length]);
     planter.position.set(px, 0, pz);
@@ -337,7 +346,7 @@ export async function createLevel1BirdIncident(
 
   [
     [-20.2, -28], [20.2, 28], [-20.2, 52], [20.2, -52],
-    [-20.2, 8], [20.2, -8], [-20.2, 92], [20.2, -92],
+    [-20.2, 22], [20.2, -22], [-20.2, 72], [20.2, -72],
   ].forEach(([tx, tz]) => {
     const bin = createTrashBin();
     bin.position.set(tx, 0, tz);
@@ -345,7 +354,7 @@ export async function createLevel1BirdIncident(
   });
 
   [
-    [-22.8, 18], [22.8, -18], [-22.8, -66], [22.8, 66],
+    [-22.8, 22], [22.8, -22], [-22.8, -66], [22.8, 66],
   ].forEach(([cx, cz], i) => {
     const cafe = createCafeTableSet(i % 2 === 0 ? 0xfef3c7 : 0xfce7f3);
     cafe.position.set(cx, 0, cz);
@@ -375,9 +384,10 @@ export async function createLevel1BirdIncident(
     steamVents.push({ puffs, x: vx, z: vz });
   });
 
-  // Subtle glowing red plaza steps landmark (north end)
+  // Subtle glowing red plaza steps landmark set cleanly off the road on the west Broadway terrace
   const stairsGroup = new THREE.Group();
-  stairsGroup.position.set(0, 0, -28);
+  stairsGroup.position.set(-25.8, 0, -45);
+  stairsGroup.rotation.y = Math.PI / 2;
   const stairMat = new THREE.MeshStandardMaterial({
     color: 0xb91c1c,
     emissive: 0x7f1d1d,
@@ -385,8 +395,8 @@ export async function createLevel1BirdIncident(
     roughness: 0.45,
   });
   for (let i = 0; i < 7; i++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.42, 1.05), stairMat);
-    step.position.set(0, 0.21 + i * 0.4, -i * 0.98);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.42, 0.95), stairMat);
+    step.position.set(0, 0.21 + i * 0.4, -i * 0.92);
     step.castShadow = true;
     step.receiveShadow = true;
     stairsGroup.add(step);
@@ -624,6 +634,7 @@ export async function createLevel1BirdIncident(
     shockTimer: number;
     foodMesh: THREE.Group | null;
     foodBeacon: THREE.Mesh | null;
+    foodRing: THREE.Mesh | null;
   }
   const peds: PedEntry[] = [];
   // 20 sidewalk strollers along Broadway & 7th Ave
@@ -649,6 +660,7 @@ export async function createLevel1BirdIncident(
       shockTimer: 0,
       foodMesh: null,
       foodBeacon: null,
+      foodRing: null,
     });
   }
   // 10 cross-street pedestrians
@@ -674,6 +686,7 @@ export async function createLevel1BirdIncident(
       shockTimer: 0,
       foodMesh: null,
       foodBeacon: null,
+      foodRing: null,
     });
   }
   // 12 Times Square plaza crowd encircling Kylee (keeping a fair 6.5m+ buffer around center!)
@@ -699,19 +712,63 @@ export async function createLevel1BirdIncident(
       shockTimer: 0,
       foodMesh: null,
       foodBeacon: null,
+      foodRing: null,
     });
   }
 
-  // Reusable pool of 3 glowing food + light-beam markers assigned to 3 random NPCs each run
+  // 3 dedicated food-carrying NPCs standing right in the wide open main Times Square area!
+  const openFoodSpots: [number, number][] = [
+    [0, -34],
+    [0, 32],
+    [-26, 0],
+    [26, 0],
+    [0, -56],
+    [0, 52],
+  ];
+  const openFoodPeds: PedEntry[] = [];
+  for (let i = 0; i < TOTAL_FOOD_TARGETS; i++) {
+    const ped = createCharacter('pedestrian', renderer, i === 0 ? 0xf59e0b : i === 1 ? 0x10b981 : 0x38bdf8);
+    scene.add(ped.root);
+    const entry: PedEntry = {
+      rig: ped,
+      axis: 'orbit',
+      baseX: 0,
+      baseZ: 0,
+      pos: 0,
+      angle: i * 2.1,
+      radius: 4.5,
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: 0.28,
+      hit: false,
+      foodTarget: true,
+      foodStolen: false,
+      shockTimer: 0,
+      foodMesh: null,
+      foodBeacon: null,
+      foodRing: null,
+    };
+    openFoodPeds.push(entry);
+    peds.push(entry);
+  }
+
+  // Reusable pool of 3 unmistakable glowing food + light-shaft + golden ground ring markers
   const foodMarkerPool = Array.from({ length: TOTAL_FOOD_TARGETS }, () => {
     const mesh = createPretzelPickup();
-    mesh.scale.setScalar(1.25);
+    mesh.scale.setScalar(1.85);
     mesh.visible = false;
     scene.add(mesh);
-    const beam = createVolumetricBeam(0xfde047, 0.28, 2.1, 78, 0.14);
+    const beam = createVolumetricBeam(0xfde047, 0.48, 3.1, 102, 0.22);
     beam.visible = false;
     scene.add(beam);
-    return { mesh, beam };
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.1, 3.0, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.09;
+    ring.visible = false;
+    scene.add(ring);
+    return { mesh, beam, ring };
   });
 
   // Kylee clearly illuminated on the central crosswalk plaza
@@ -803,31 +860,7 @@ export async function createLevel1BirdIncident(
   trajLine.visible = false;
   scene.add(trajLine);
 
-  // 8 Optional Bonus Sky Rings spread across Midtown
-  const ringPositions: THREE.Vector3[] = [
-    new THREE.Vector3(0, 32, 24),
-    new THREE.Vector3(-12, 42, -26),
-    new THREE.Vector3(14, 52, -78),
-    new THREE.Vector3(-58, 62, -96),
-    new THREE.Vector3(-76, 72, 16),
-    new THREE.Vector3(-12, 82, 86),
-    new THREE.Vector3(74, 96, 18),
-    new THREE.Vector3(0, 114, 0),
-  ];
-  const skyRings = ringPositions.map((pos, idx) => {
-    const r = new THREE.Mesh(
-      new THREE.TorusGeometry(4.8, 0.34, 10, 30),
-      new THREE.MeshStandardMaterial({
-        color: idx === 0 ? 0xfbbf24 : 0x38bdf8,
-        emissive: idx === 0 ? 0xf59e0b : 0x0ea5e9,
-        emissiveIntensity: idx === 0 ? 0.85 : 0.35,
-        roughness: 0.25,
-      })
-    );
-    r.position.copy(pos);
-    scene.add(r);
-    return { mesh: r, pos, passed: false };
-  });
+  // Optional collectible stars across expanded Midtown (sky rings removed!)
 
   // 10 Optional Collectible Stars across expanded Midtown
   const featherPositions: THREE.Vector3[] = [
@@ -938,7 +971,6 @@ export async function createLevel1BirdIncident(
   let totalTime = 0;
   let score = 0;
   let snacksCollected = 0;
-  let ringsPassed = 0;
   let feathersFound = 0;
   let dropCheckpointsHit = 0;
   let finalDist = 0;
@@ -1062,27 +1094,37 @@ export async function createLevel1BirdIncident(
       p.shockTimer = 0;
       p.foodMesh = null;
       p.foodBeacon = null;
+      p.foodRing = null;
     });
     foodMarkerPool.forEach((m) => {
       m.mesh.visible = false;
       m.beam.visible = false;
+      m.ring.visible = false;
     });
   };
 
   const assignRandomFoodNPCs = () => {
     hideAllFoodMarkers();
-    const eligible = peds.filter((p) => p.axis !== 'orbit');
-    for (let i = eligible.length - 1; i > 0; i--) {
+    const spots = [...openFoodSpots];
+    for (let i = spots.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
+      [spots[i], spots[j]] = [spots[j], spots[i]];
     }
-    eligible.slice(0, TOTAL_FOOD_TARGETS).forEach((p, idx) => {
+    openFoodPeds.forEach((p, idx) => {
+      const [ox, oz] = spots[idx % spots.length];
+      p.baseX = ox;
+      p.baseZ = oz;
+      p.radius = 2.2;
+      p.angle = idx * 2.1;
       p.foodTarget = true;
       p.foodStolen = false;
       p.foodMesh = foodMarkerPool[idx].mesh;
       p.foodBeacon = foodMarkerPool[idx].beam;
+      p.foodRing = foodMarkerPool[idx].ring;
       p.foodMesh.visible = true;
       p.foodBeacon.visible = true;
+      p.foodRing.visible = true;
+      p.rig.root.position.set(ox + Math.cos(p.angle) * p.radius, 0, oz + Math.sin(p.angle) * p.radius);
     });
   };
 
@@ -1092,6 +1134,7 @@ export async function createLevel1BirdIncident(
     foodMarkerPool.forEach((m) => {
       m.mesh.visible = false;
       m.beam.visible = false;
+      m.ring.visible = false;
     });
     soundEngine.playSfx('checkpoint');
     showIntro('TARGET LOCKED: KYLEE (AVOID CIVILIANS!)');
@@ -1110,13 +1153,12 @@ export async function createLevel1BirdIncident(
     dropMesh.position.copy(dropPos);
     dropMesh.visible = false;
     dropWake.visible = false;
-    skyRings.forEach((r) => (r.mesh.visible = false));
     soundEngine.playSfx('wingFlap', 1.0, 0.55);
     showIntro('INCOMING PAYLOAD...');
     cine.snap(
-      new THREE.Vector3(birdPos.x + 8.5, birdPos.y + 1.8, birdPos.z + 6.5),
-      new THREE.Vector3(birdPos.x, birdPos.y - 0.8, birdPos.z),
-      44,
+      new THREE.Vector3(birdPos.x + 11.5, birdPos.y + 0.8, birdPos.z + 8.5),
+      new THREE.Vector3(birdPos.x, birdPos.y - 0.6, birdPos.z),
+      38,
       0
     );
   };
@@ -1142,10 +1184,10 @@ export async function createLevel1BirdIncident(
     trajLine.visible = true;
     streakGroup.visible = true;
     splatDecal.visible = false;
-    skyRings.forEach((r) => (r.mesh.visible = false));
     foodMarkerPool.forEach((m) => {
       m.mesh.visible = false;
       m.beam.visible = false;
+      m.ring.visible = false;
     });
     dropCheckpoints.forEach((c) => {
       c.passed = false;
@@ -1168,7 +1210,6 @@ export async function createLevel1BirdIncident(
     totalTime = 0;
     score = 0;
     snacksCollected = 0;
-    ringsPassed = 0;
     feathersFound = 0;
     dropCheckpointsHit = 0;
     completeReported = false;
@@ -1201,14 +1242,6 @@ export async function createLevel1BirdIncident(
     beaconBeam.visible = true;
     kyleeArrow.visible = true;
     crashPuffs.forEach((cp) => (cp.mesh.visible = false));
-    skyRings.forEach((r, idx) => {
-      r.passed = false;
-      r.mesh.visible = true;
-      const mat = r.mesh.material as THREE.MeshStandardMaterial;
-      mat.color.setHex(idx === 0 ? 0xfbbf24 : 0x38bdf8);
-      mat.emissive.setHex(idx === 0 ? 0xf59e0b : 0x0ea5e9);
-      mat.emissiveIntensity = idx === 0 ? 0.9 : 0.35;
-    });
     feathers.forEach((f) => {
       f.collected = false;
       f.mesh.visible = true;
@@ -1295,18 +1328,20 @@ export async function createLevel1BirdIncident(
           p.rig.root.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
         } else {
           p.angle += p.dir * p.speed * dt;
-          const px = Math.cos(p.angle) * p.radius;
-          const pz = Math.sin(p.angle) * p.radius;
+          const px = p.baseX + Math.cos(p.angle) * p.radius;
+          const pz = p.baseZ + Math.sin(p.angle) * p.radius;
           p.rig.root.position.set(px, 0, pz);
           p.rig.root.rotation.y = -p.angle + (p.dir > 0 ? 0 : Math.PI);
         }
         p.rig.animate(elapsed + idx * 0.5, 'walk', 0.9);
-        if (p.foodTarget && !p.foodStolen && p.foodMesh && p.foodBeacon) {
+        if (p.foodTarget && !p.foodStolen && p.foodMesh && p.foodBeacon && p.foodRing) {
           const fx = p.rig.root.position.x;
           const fz = p.rig.root.position.z;
-          p.foodMesh.position.set(fx, 2.75 + Math.sin(elapsed * 3.0 + idx) * 0.28, fz);
+          p.foodMesh.position.set(fx, 3.0 + Math.sin(elapsed * 3.0 + idx) * 0.35, fz);
           p.foodMesh.rotation.y = elapsed * 2.1 + idx;
-          p.foodBeacon.position.set(fx, 39, fz);
+          p.foodBeacon.position.set(fx, 51, fz);
+          p.foodRing.position.set(fx, 0.09, fz);
+          p.foodRing.scale.setScalar(1 + Math.sin(elapsed * 4.0 + idx) * 0.14);
         }
       });
 
@@ -1420,12 +1455,13 @@ export async function createLevel1BirdIncident(
               nearestFoodDist = horiz;
               nearestFoodPos = p.rig.root.position;
             }
-            if (horiz < 6.8 && birdPos.y < 14.5) {
+            if (horiz < 7.6 && birdPos.y < 15.5) {
               p.foodStolen = true;
               p.shockTimer = 2.8;
               p.rig.setExpression('shock');
               if (p.foodMesh) p.foodMesh.visible = false;
               if (p.foodBeacon) p.foodBeacon.visible = false;
+              if (p.foodRing) p.foodRing.visible = false;
               snacksCollected++;
               score += 450;
               soundEngine.playSfx('collect', 0.92 + snacksCollected * 0.12, 0.85);
@@ -1449,21 +1485,6 @@ export async function createLevel1BirdIncident(
               feathersFound++;
               score += 150;
               soundEngine.playSfx('collect', 1.0 + feathersFound * 0.04, 0.65);
-            }
-          });
-
-          // Optional bonus sky rings
-          skyRings.forEach((r) => {
-            if (!r.passed) {
-              r.mesh.rotation.y = elapsed * 1.2;
-              if (r.pos.distanceTo(birdPos) < 6.8) {
-                r.passed = true;
-                r.mesh.visible = false;
-                ringsPassed++;
-                score += 250;
-                soundEngine.playSfx('ringPass', 0.95 + ringsPassed * 0.06, 0.68);
-                showToast(`BONUS RING +250 (${ringsPassed}/${TOTAL_RINGS})`);
-              }
             }
           });
 
@@ -1502,57 +1523,77 @@ export async function createLevel1BirdIncident(
           y: (1 - tmpProj.y) * 0.5,
           visible: tmpProj.z < 1 && tmpProj.x > -1.05 && tmpProj.x < 1.05 && tmpProj.y > -1.05 && tmpProj.y < 1.05,
         };
-        const t = Math.min(1, phaseTimer / 2.2);
-        cine.orbit(tmpVec.set(kyleeX, 1.4, kyleeZ), THREE.MathUtils.lerp(24, 11.5, t), THREE.MathUtils.lerp(18, 6.2, t), t * 1.0, dt, {
-          fov: 46,
-          damp: 5.5,
-        });
-        if (phaseTimer >= 2.3) startPoopCutscene();
+        const t = Math.min(1, phaseTimer / 2.6);
+        const ease = t * t * (3 - 2 * t);
+        cine.orbit(
+          tmpVec.set(kyleeX, 1.35, kyleeZ),
+          THREE.MathUtils.lerp(32, 8.8, ease),
+          THREE.MathUtils.lerp(24, 3.6, ease),
+          ease * 1.45,
+          dt,
+          {
+            fov: THREE.MathUtils.lerp(56, 36, ease),
+            damp: 5.5,
+            roll: Math.sin(t * Math.PI) * 0.04,
+          }
+        );
+        if (phaseTimer >= 2.7) startPoopCutscene();
       } else if (phase === 'poopCutscene') {
-        // Cinematic mid-air shot: the bird puffs up high above Times Square and drops the payload!
+        // Dramatic cinematic mid-air shot: tense low-angle orbit as the pigeon puffs up and drops the payload!
         const hoverY = DROP_START_HEIGHT + 3.5 + Math.sin(phaseTimer * 4.5) * 0.35;
         birdPos.set(kyleeX, hoverY, kyleeZ + 1.5);
         bird.root.position.copy(birdPos);
         bird.root.rotation.order = 'YXZ';
-        const squeezeTilt = phaseTimer > 0.7 && phaseTimer < 1.35 ? -0.32 : Math.sin(phaseTimer * 3.0) * 0.08;
-        bird.root.rotation.set(squeezeTilt, Math.PI, Math.sin(phaseTimer * 5.0) * 0.06);
-        bird.animate(elapsed, phaseTimer > 0.65 && phaseTimer < 1.4 ? 18 : 11);
+        const squeezeTilt = phaseTimer > 0.65 && phaseTimer < 1.35 ? -0.36 : Math.sin(phaseTimer * 3.0) * 0.08;
+        bird.root.rotation.set(squeezeTilt, Math.PI, Math.sin(phaseTimer * 5.0) * 0.08);
+        bird.animate(elapsed, phaseTimer > 0.55 && phaseTimer < 1.4 ? 20 : 11);
 
-        if (!poopReleasedInCutscene && phaseTimer >= 1.2) {
+        if (!poopReleasedInCutscene && phaseTimer >= 1.25) {
           poopReleasedInCutscene = true;
           dropPos.set(kyleeX, hoverY - 1.2, kyleeZ + 1.2);
           dropVel.set(0, -8, 0);
           dropMesh.position.copy(dropPos);
           dropMesh.visible = true;
           dropWake.visible = true;
-          soundEngine.playSfx('fart', 1.05, 0.9);
-          soundEngine.playSfx('dropLaunch', 1.0, 0.75);
-          cine.addShake(0.45);
+          soundEngine.playSfx('dramaticBoom', 0.9, 0.72);
+          soundEngine.playSfx('fart', 1.05, 0.95);
+          soundEngine.playSfx('dropLaunch', 1.0, 0.85);
+          cine.addShake(0.85);
         }
 
         if (poopReleasedInCutscene) {
-          dropVel.y -= 14 * dt;
+          dropVel.y -= 15 * dt;
           dropPos.addScaledVector(dropVel, dt);
           dropMesh.position.copy(dropPos);
-          dropMesh.rotation.y += dt * 3.0;
+          dropMesh.rotation.y += dt * 3.4;
         }
 
-        // Camera sweeps smoothly from a side hero view of the bird toward right above the falling poop
-        const panDown = poopReleasedInCutscene ? Math.min(1, (phaseTimer - 1.2) / 1.45) : 0;
+        // Camera sweeps dramatically from a tight low-angle hero close-up into straight above the falling poop
+        const panDown = poopReleasedInCutscene ? Math.min(1, (phaseTimer - 1.25) / 1.4) : 0;
         const ease = panDown * panDown * (3 - 2 * panDown);
+        const orbitAng = phaseTimer * 0.75;
         tmpCamPos.set(
-          THREE.MathUtils.lerp(birdPos.x + 8.5, dropPos.x, ease),
-          THREE.MathUtils.lerp(birdPos.y + 1.6, dropPos.y + 14.5, ease),
-          THREE.MathUtils.lerp(birdPos.z + 6.5, dropPos.z + 0.9, ease)
+          THREE.MathUtils.lerp(birdPos.x + Math.cos(orbitAng) * 7.8, dropPos.x, ease),
+          THREE.MathUtils.lerp(birdPos.y + 0.65, dropPos.y + 14.5, ease),
+          THREE.MathUtils.lerp(birdPos.z + Math.sin(orbitAng) * 7.8, dropPos.z + 0.9, ease)
         );
         tmpLook.set(
           THREE.MathUtils.lerp(birdPos.x, dropPos.x, ease),
-          THREE.MathUtils.lerp(birdPos.y - 0.8, Math.max(0, dropPos.y - 26), ease),
+          THREE.MathUtils.lerp(birdPos.y - 0.5, Math.max(0, dropPos.y - 26), ease),
           THREE.MathUtils.lerp(birdPos.z, dropPos.z, ease)
         );
-        cine.follow({ position: tmpCamPos, lookAt: tmpLook, fov: THREE.MathUtils.lerp(44, 56, ease), damp: 7.0 }, dt);
+        cine.follow(
+          {
+            position: tmpCamPos,
+            lookAt: tmpLook,
+            fov: THREE.MathUtils.lerp(36, 56, ease),
+            damp: 7.2,
+            roll: (1 - ease) * 0.04,
+          },
+          dt
+        );
 
-        if (phaseTimer >= 2.7) startDropPhase();
+        if (phaseTimer >= 2.75) startDropPhase();
       } else if (phase === 'drop') {
         // Stable, crystal-clear steering aligned directly to screen axes (W north / S south / A west / D east)
         const steerSpeed = 20;
@@ -1699,10 +1740,11 @@ export async function createLevel1BirdIncident(
       } else if (phase === 'slowmo') {
         impactTime += dt * 0.45;
         kylee.animate(impactTime * 3.8, 'blessed', 1.0);
-        cine.orbit(tmpVec.set(kyleeX, 1.3, kyleeZ), 6.8, 2.5, phaseTimer * 0.65, dt, {
-          fov: 42,
-          damp: 4.5,
-          lookOffsetY: 0.2,
+        cine.orbit(tmpVec.set(kyleeX, 1.35, kyleeZ), 5.6, 2.1, phaseTimer * 0.85, dt, {
+          fov: 38,
+          damp: 5.0,
+          lookOffsetY: 0.25,
+          roll: -0.04,
         });
         if (phaseTimer > 3.6) {
           phase = 'replay';
@@ -1823,8 +1865,7 @@ export async function createLevel1BirdIncident(
         objectives:
           phase === 'flight'
             ? [
-                { id: 'snacks', label: 'Steal Food from NPCs', done: snacksCollected >= TOTAL_FOOD_TARGETS, progress: `${snacksCollected}/${TOTAL_FOOD_TARGETS}` },
-                { id: 'rings', label: 'Bonus Sky Rings', done: ringsPassed >= TOTAL_RINGS, progress: `${ringsPassed}/${TOTAL_RINGS}` },
+                { id: 'snacks', label: 'Steal Food from 3 Open NPCs', done: snacksCollected >= TOTAL_FOOD_TARGETS, progress: `${snacksCollected}/${TOTAL_FOOD_TARGETS}` },
               ]
             : phase === 'drop'
             ? [{ id: 'hit', label: 'Hit Kylee (Pink Arrow)', done: false, progress: `${(distReadout ?? 0).toFixed(1)}m` }]

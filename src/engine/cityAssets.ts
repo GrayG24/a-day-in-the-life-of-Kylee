@@ -1929,40 +1929,47 @@ export function createJadihMuscleCar(): MuscleCarRig {
     brakeLights.push(tail);
   });
 
-  // Curved wrap-around convertible windshield with chrome arch & wipers
+  // Flush wrap-around convertible windshield seated cleanly into the dashboard cowl
   const wsGroup = new THREE.Group();
-  wsGroup.position.set(0, 1.0, -0.78);
-  wsGroup.rotation.x = -0.56;
+  wsGroup.position.set(0, 0.94, -0.78);
+  wsGroup.rotation.x = 0.52;
+  const wsGlassShape = new THREE.Shape();
+  wsGlassShape.moveTo(-0.96, 0);
+  wsGlassShape.quadraticCurveTo(-0.94, 0.56, -0.88, 0.6);
+  wsGlassShape.quadraticCurveTo(0, 0.67, 0.88, 0.6);
+  wsGlassShape.quadraticCurveTo(0.94, 0.56, 0.96, 0);
+  wsGlassShape.closePath();
   const wsGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.2, 2.2, 0.62, 24, 1, true, Math.PI * 0.86, Math.PI * 0.28),
+    new THREE.ShapeGeometry(wsGlassShape, 24),
     glassMat
   );
-  wsGlass.position.set(0, 0.31, 1.98);
-  wsGlass.rotation.y = Math.PI;
+  wsGlass.position.set(0, 0, -0.02);
+  const wsCowlBar = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.08, 0.14), carbonMat);
+  wsCowlBar.position.set(0, 0.01, -0.01);
   const wsArch = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.98, 0, 0.06),
-    new THREE.Vector3(-0.92, 0.6, -0.06),
-    new THREE.Vector3(0, 0.65, -0.14),
-    new THREE.Vector3(0.92, 0.6, -0.06),
-    new THREE.Vector3(0.98, 0, 0.06),
+    new THREE.Vector3(-0.97, 0, -0.01),
+    new THREE.Vector3(-0.91, 0.58, -0.01),
+    new THREE.Vector3(0, 0.65, -0.01),
+    new THREE.Vector3(0.91, 0.58, -0.01),
+    new THREE.Vector3(0.97, 0, -0.01),
   ]);
-  const wsFrame = new THREE.Mesh(new THREE.TubeGeometry(wsArch, 28, 0.045, 10, false), chromeMat);
-  wsGroup.add(wsGlass, wsFrame);
-  // Dual windshield wipers
-  [-0.4, 0.28].forEach((wx) => {
-    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.022, 0.025), carbonMat);
-    wiper.position.set(wx, 0.05, -0.12);
-    wiper.rotation.z = -0.12;
+  const wsFrame = new THREE.Mesh(new THREE.TubeGeometry(wsArch, 28, 0.042, 10, false), chromeMat);
+  wsGroup.add(wsGlass, wsCowlBar, wsFrame);
+  // Dual windshield wipers resting flush along the glass base
+  [-0.36, 0.28].forEach((wx) => {
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.024, 0.026), carbonMat);
+    wiper.position.set(wx, 0.07, -0.055);
+    wiper.rotation.z = -0.1;
     wsGroup.add(wiper);
   });
-  // Sculpted teardrop aerodynamic side mirrors
-  [-1.14, 1.14].forEach((mx) => {
-    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.14, 8), bodyMat);
-    stalk.rotation.z = mx > 0 ? -0.9 : 0.9;
-    stalk.position.set(mx * 0.92, 0.06, 0.14);
-    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), bodyMat);
-    pod.scale.set(1.25, 0.8, 0.95);
-    pod.position.set(mx, 0.11, 0.16);
+  // Sculpted teardrop aerodynamic side mirrors mounted flush on cowl shoulders
+  [-1.08, 1.08].forEach((mx) => {
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.16, 8), bodyMat);
+    stalk.rotation.z = mx > 0 ? -1.05 : 1.05;
+    stalk.position.set(mx * 0.9, 0.08, 0.06);
+    const pod = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 10), bodyMat);
+    pod.scale.set(1.25, 0.78, 0.95);
+    pod.position.set(mx, 0.13, 0.08);
     wsGroup.add(stalk, pod);
   });
   group.add(wsGroup);
@@ -2770,14 +2777,17 @@ export function createPrivateJet(): PrivateJetRig {
     }
   });
 
-  // Wrap-around dark cockpit windshield
+  // Sleek wrap-around flush cockpit windshield & nose glare shield
   const canopy = new THREE.Mesh(
-    new THREE.SphereGeometry(0.76, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.SphereGeometry(0.76, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
     glassMat
   );
-  canopy.position.set(0, 0.42, -3.55);
-  canopy.scale.set(0.95, 0.62, 1.45);
-  group.add(canopy);
+  canopy.position.set(0, 0.3, -3.35);
+  canopy.scale.set(0.84, 0.5, 1.38);
+  const cockpitDivider = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.9), bodyMat);
+  cockpitDivider.position.set(0, 0.45, -3.85);
+  cockpitDivider.rotation.x = 0.55;
+  group.add(canopy, cockpitDivider);
 
   // Swept low-mount main wings using extruded airfoil shape
   const wingShape = new THREE.Shape();
@@ -2804,24 +2814,38 @@ export function createPrivateJet(): PrivateJetRig {
     w.receiveShadow = true;
     group.add(w);
 
-    // Swept pink accent wingtip + upward winglet
-    const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.15, 0.9), stripePink);
-    winglet.position.set(side * 6.08, 0.56, 1.75);
-    winglet.rotation.z = side * -0.28;
-    winglet.rotation.y = side * -0.18;
+    // Swept pink blended upward winglet anchored directly to the wingtip
+    const wlShape = new THREE.Shape();
+    wlShape.moveTo(0, 0);
+    wlShape.lineTo(0.75, 0);
+    wlShape.lineTo(1.05, 0.92);
+    wlShape.lineTo(0.55, 0.92);
+    wlShape.closePath();
+    const wlGeo = new THREE.ExtrudeGeometry(wlShape, { depth: 0.08, bevelEnabled: false });
+    wlGeo.rotateY(-Math.PI / 2);
+    const winglet = new THREE.Mesh(wlGeo, stripePink);
+    winglet.position.set(side * 6.08, 0.02, 1.42);
+    winglet.rotation.z = side * -0.22;
     group.add(winglet);
 
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navStrobes);
-    strobe.position.set(side * 6.15, 1.08, 1.62);
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), navStrobes);
+    strobe.position.set(side * 6.26, 0.94, 2.15);
     group.add(strobe);
   });
 
-  // Swept T-Tail vertical fin + horizontal stabilizer
+  // Swept wing-root belly fairing connecting wings smoothly into fuselage
+  const bellyFairing = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 2.6, 8, 16), bodyMat);
+  bellyFairing.rotation.x = Math.PI / 2;
+  bellyFairing.scale.set(1.18, 1.0, 0.52);
+  bellyFairing.position.set(0, -0.58, 0.2);
+  group.add(bellyFairing);
+
+  // Swept T-Tail vertical fin oriented BACKWARD (+Z) + flush horizontal stabilizer
   const finShape = new THREE.Shape();
   finShape.moveTo(0, 0);
-  finShape.lineTo(2.4, 0);
-  finShape.lineTo(1.25, 2.55);
-  finShape.lineTo(0.25, 2.55);
+  finShape.lineTo(2.45, 0);
+  finShape.lineTo(3.25, 2.55);
+  finShape.lineTo(1.95, 2.55);
   finShape.closePath();
   const finGeo = new THREE.ExtrudeGeometry(finShape, {
     depth: 0.16,
@@ -2830,29 +2854,33 @@ export function createPrivateJet(): PrivateJetRig {
     bevelSize: 0.03,
     bevelSegments: 2,
   });
-  finGeo.rotateY(Math.PI / 2);
+  finGeo.rotateY(-Math.PI / 2);
   const fin = new THREE.Mesh(finGeo, stripeNavy);
-  fin.position.set(-0.08, 0.35, 3.05);
+  fin.position.set(0.08, 0.28, 2.25);
   fin.castShadow = true;
   group.add(fin);
 
-  const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.35, 1.35), stripePink);
-  finStripe.position.set(0, 2.15, 4.35);
-  finStripe.rotation.x = 0.25;
+  const finStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 1.45), stripePink);
+  finStripe.position.set(0, 2.12, 4.78);
+  finStripe.rotation.x = -0.34;
   group.add(finStripe);
 
   const hTailShape = new THREE.Shape();
-  hTailShape.moveTo(0, -0.5);
+  hTailShape.moveTo(0, -0.45);
   hTailShape.lineTo(2.35, 0.65);
   hTailShape.lineTo(2.35, 1.05);
   hTailShape.lineTo(0, 0.65);
   hTailShape.closePath();
-  const hTailGeo = new THREE.ExtrudeGeometry(hTailShape, { depth: 0.1, bevelEnabled: false });
+  const hTailGeo = new THREE.ExtrudeGeometry(hTailShape, { depth: 0.12, bevelEnabled: false });
   hTailGeo.rotateX(Math.PI / 2);
+  const tBullet = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 1.35, 6, 12), bodyMat);
+  tBullet.rotation.x = Math.PI / 2;
+  tBullet.position.set(0, 2.86, 4.82);
+  group.add(tBullet);
   [-1, 1].forEach((side) => {
     const hs = new THREE.Mesh(hTailGeo, bodyMat);
     hs.scale.x = side;
-    hs.position.set(0, 2.86, 4.55);
+    hs.position.set(0, 2.88, 4.6);
     hs.castShadow = true;
     group.add(hs);
   });
@@ -2975,10 +3003,18 @@ export function createFighterJet(): FighterJetRig {
     stripe.position.set(side * 3.15, 0.02, 1.4);
     group.add(stripe);
 
-    // Twin canted vertical stabilizers
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.38, 1.45), hullMat);
-    tail.position.set(side * 0.72, 0.68, 2.45);
-    tail.rotation.z = side * -0.28;
+    // Twin swept canted vertical stabilizers
+    const vTailShape = new THREE.Shape();
+    vTailShape.moveTo(0, 0);
+    vTailShape.lineTo(1.55, 0);
+    vTailShape.lineTo(2.05, 1.4);
+    vTailShape.lineTo(1.18, 1.4);
+    vTailShape.closePath();
+    const vTailGeo = new THREE.ExtrudeGeometry(vTailShape, { depth: 0.08, bevelEnabled: false });
+    vTailGeo.rotateY(-Math.PI / 2);
+    const tail = new THREE.Mesh(vTailGeo, hullMat);
+    tail.position.set(side * 0.68, 0.14, 1.45);
+    tail.rotation.z = side * -0.3;
     group.add(tail);
 
     // Underwing dummy missile

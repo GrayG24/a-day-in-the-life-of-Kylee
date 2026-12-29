@@ -88,12 +88,12 @@ export function MainMenu({
             </div>
           </div>
 
-          <h1 className="font-display mt-3 text-5xl sm:text-6xl lg:text-7xl font-bold leading-[0.96] tracking-tight text-[#fff7fa] drop-shadow-[0_8px_30px_rgba(24,4,28,0.72)]">
-            <span className="italic font-semibold text-pink-300">Kylee:</span>
+          <h1 className="font-display mt-3 text-5xl sm:text-6xl lg:text-7xl font-bold leading-[0.98] tracking-tight text-[#fff7fa] drop-shadow-[0_8px_30px_rgba(24,4,28,0.72)]">
+            <span className="italic font-semibold text-pink-300">A Day in</span>
             <br />
-            The Chaos
+            the Life of
             <br />
-            <span className="text-amber-100">Chronicles</span>
+            <span className="text-amber-100">Kylee</span>
           </h1>
 
           <div className="mt-4 flex items-center gap-3 max-w-md">
