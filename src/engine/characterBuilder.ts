@@ -216,24 +216,24 @@ export const CHARACTER_SPECS: Record<Exclude<CharacterId, 'pedestrian'>, Charact
     limbScale: 0.86,
   },
   jadih: {
-    skinHex: 0xdfb08c,
-    shirtHex: 0xe6e1d6, // Off-white rugged fitted tee/tank (Vice City Jason look)
-    sleeveHex: 0x55604c, // Olive short rolled sleeves / trim contrast
-    pantsHex: 0x334863, // Faded coastal denim jeans
-    shoeHex: 0x4b3b2e, // Rugged brown leather boots
-    shoeAccent: 0x2a211a,
-    soleHex: 0x1e1b18,
-    hairHex: 0x3d281a, // Short cropped dark-brown hair
-    browHex: 0x2f1e13,
+    skinHex: 0xdba680, // Sun-kissed Vice City tan
+    shirtHex: 0xf4f1ea, // Crisp fitted Vice City white tee/muscle shirt
+    sleeveHex: 0x4b5d47, // Rugged olive short rolled sleeve trim
+    pantsHex: 0x2c425d, // Faded coastal denim jeans
+    shoeHex: 0x463426, // Rugged brown leather boots
+    shoeAccent: 0x251b14,
+    soleHex: 0x1a1714,
+    hairHex: 0x3b2618, // Textured cropped dark-brown Vice City fade
+    browHex: 0x2a1b11,
     irisHex: 0x4f6d63, // Hazel-green eyes
     mouthHex: 0x7c3b34,
     allBlackSuit: false,
     isCloaked: false,
-    heightScale: 1.08,
-    torsoWidth: 1.06,
-    shoulderSpan: 0.325,
-    hipWidth: 0.95,
-    limbScale: 1.02,
+    heightScale: 1.12, // Tall commanding presence
+    torsoWidth: 1.18, // Broad jacked V-taper chest
+    shoulderSpan: 0.355, // Wide chad shoulders
+    hipWidth: 0.94, // Lean athletic waist/hips
+    limbScale: 1.09, // Muscular arms & strong stance
   },
   mysterious: {
     skinHex: 0x211b2a,
@@ -1642,25 +1642,30 @@ export function createCharacter(
     waistSeam.position.y = 0.02;
     chest.add(collar, waistSeam);
   } else if (id === 'jadih') {
-    // Rugged ribbed collar, subtle silver chain, and wristwatch vibe
-    const henleyCollar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.118, 0.02, 8, 18),
-      new THREE.MeshStandardMaterial({ color: 0xd6d0c4, roughness: 0.82 })
+    // GTA 6 Jason absolute chad chest: rugged open crew collar, thick silver Cuban chain, leather belt & brushed steel buckle
+    const crewCollar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.125, 0.022, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe5e0d5, roughness: 0.8 })
     );
-    henleyCollar.rotation.x = Math.PI / 2;
-    henleyCollar.position.y = 0.595;
-    const chain = new THREE.Mesh(
-      new THREE.TorusGeometry(0.105, 0.008, 6, 18),
+    crewCollar.rotation.x = Math.PI / 2;
+    crewCollar.position.y = 0.595;
+    const chainMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.94, roughness: 0.16 });
+    const cubanChain = new THREE.Mesh(new THREE.TorusGeometry(0.124, 0.014, 8, 24), chainMat);
+    cubanChain.rotation.x = Math.PI * 0.6;
+    cubanChain.position.set(0, 0.505, 0.068);
+    const beltStrap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.206, 0.024, 8, 24),
+      new THREE.MeshStandardMaterial({ color: 0x3b2619, roughness: 0.72 })
+    );
+    beltStrap.rotation.x = Math.PI / 2;
+    beltStrap.scale.set(spec.torsoWidth * 0.96, 0.8, 1);
+    beltStrap.position.y = 0.025;
+    const beltBuckle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.098, 0.062, 0.036),
       new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.2 })
     );
-    chain.rotation.x = Math.PI * 0.62;
-    chain.position.set(0, 0.52, 0.055);
-    const beltBuckle = new THREE.Mesh(
-      new THREE.BoxGeometry(0.085, 0.055, 0.032),
-      new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.85, roughness: 0.28 })
-    );
-    beltBuckle.position.set(0, 0.02, 0.165);
-    chest.add(henleyCollar, chain, beltBuckle);
+    beltBuckle.position.set(0, 0.025, 0.188);
+    chest.add(crewCollar, cubanChain, beltStrap, beltBuckle);
   } else if (id === 'pedestrian') {
     // Deterministic civilian jacket lapel / scarf / backpack variety
     const seed = Math.abs(pedestrianColor ?? 0);
@@ -2083,49 +2088,94 @@ export function createCharacter(
     ]);
     head.add(new THREE.Mesh(new THREE.TubeGeometry(sweep, 10, 0.034, 8, false), hairMat));
   } else if (id === 'jadih') {
-    // Jadih: clean cropped dark-brown textured hair + subtle painted stubble + gold forehead aviators!
+    // Jadih (GTA 6 Jason absolute chad): textured swept-back short fade, sculpted jawline, and gold-rimmed aviators WORN OVER HIS EYES!
     const baseHair = new THREE.Mesh(
       buildSolidHairCap(headCfg, {
-        frontLineY: 0.44,
-        backLineY: -0.56,
-        sideLineY: -0.06,
-        thickness: 0.019,
-        topBoost: 0.012,
-        quiffBoost: 0.014,
+        frontLineY: 0.43,
+        backLineY: -0.58,
+        sideLineY: -0.08,
+        thickness: 0.022,
+        topBoost: 0.024,
+        quiffBoost: 0.028,
+        waveAmp: 0.006,
+        partOffset: 0.05,
       }),
       hairMat
     );
     baseHair.castShadow = true;
     head.add(baseHair);
 
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1a2634, roughness: 0.08, metalness: 0.9, clearcoat: 1.0 });
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0xd4a652, metalness: 0.88, roughness: 0.22 });
-    const foreAnchor = sampleHeadFront(0, 0.14, headCfg, 0.016);
+    // Subtle brushed-back textured crown locks for sharp GTA 6 Jason silhouette
+    const crownSpecs = [
+      { x: -0.065, yPeak: 0.258, zEnd: 0.135, r: 0.03 },
+      { x: -0.015, yPeak: 0.268, zEnd: 0.148, r: 0.034 },
+      { x: 0.04, yPeak: 0.262, zEnd: 0.142, r: 0.032 },
+      { x: 0.088, yPeak: 0.246, zEnd: 0.125, r: 0.028 },
+    ];
+    crownSpecs.forEach((l) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(l.x * 0.85, 0.21, -0.09),
+        new THREE.Vector3(l.x, l.yPeak, 0.03),
+        new THREE.Vector3(l.x * 1.05, 0.215, l.zEnd),
+      ]);
+      const lock = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, l.r, 8, false), hairMat);
+      lock.castShadow = true;
+      head.add(lock);
+    });
+
+    // Subtle sculpted chad jawline accent
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.068, 0.105), headSkinMat);
+    jaw.position.set(0, -0.145, 0.072);
+    head.add(jaw);
+
+    // Classic Vice City gold-rimmed teardrop aviator sunglasses worn RIGHT OVER HIS EYES
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0b1520,
+      roughness: 0.05,
+      metalness: 0.92,
+      clearcoat: 1.0,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xe2b85b, metalness: 0.92, roughness: 0.18 });
+    const eyeAnchorZ = sampleHeadFront(0, 0.026, headCfg, 0.024).z;
 
     [-1, 1].forEach((side) => {
-      const avPos = sampleHeadFront(side * 0.062, 0.136, headCfg, 0.02);
-      const avLens = new THREE.Mesh(new THREE.CircleGeometry(0.044, 18), glassMat);
-      avLens.scale.set(1.06, 0.92, 1);
-      avLens.position.copy(avPos);
-      avLens.rotation.set(-0.62, side * 0.2, 0);
-      const avRim = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.0042, 8, 20), frameMat);
-      avRim.scale.set(1.06, 0.92, 1);
-      avRim.position.copy(avPos);
-      avRim.rotation.copy(avLens.rotation);
-      head.add(avLens, avRim);
+      const avShape = new THREE.Shape();
+      avShape.moveTo(-0.046, 0.024);
+      avShape.quadraticCurveTo(0, 0.031, 0.046, 0.024);
+      avShape.quadraticCurveTo(0.054, -0.012, 0.022, -0.034);
+      avShape.quadraticCurveTo(-0.01, -0.04, -0.038, -0.016);
+      avShape.quadraticCurveTo(-0.05, 0.004, -0.046, 0.024);
+
+      const lensGeo = new THREE.ExtrudeGeometry(avShape, { depth: 0.007, bevelEnabled: false });
+      const rimGeo = new THREE.ExtrudeGeometry(avShape, {
+        depth: 0.005,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.005,
+        bevelSegments: 2,
+      });
+
+      const lens = new THREE.Mesh(lensGeo, glassMat);
+      lens.position.set(side * 0.062, 0.022, eyeAnchorZ + 0.004);
+      lens.rotation.y = side * 0.16;
+
+      const rim = new THREE.Mesh(rimGeo, frameMat);
+      rim.position.set(side * 0.062, 0.022, eyeAnchorZ + 0.002);
+      rim.rotation.y = side * 0.16;
 
       const armCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(avPos.x + side * 0.042, avPos.y - 0.004, avPos.z - 0.01),
-        new THREE.Vector3(side * (headCfg.rx + 0.016), 0.1, 0.06),
-        new THREE.Vector3(side * (headCfg.rx + 0.015), 0.036, -0.028),
+        new THREE.Vector3(side * 0.11, 0.034, eyeAnchorZ - 0.004),
+        new THREE.Vector3(side * (headCfg.rx + 0.016), 0.04, 0.06),
+        new THREE.Vector3(side * (headCfg.rx + 0.014), 0.03, -0.032),
       ]);
-      head.add(new THREE.Mesh(new THREE.TubeGeometry(armCurve, 8, 0.0036, 6, false), frameMat));
+      const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 8, 0.0042, 6, false), frameMat);
+      head.add(rim, lens, arm);
     });
-    const avBridge = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.007, 0.008), frameMat);
-    avBridge.position.set(0, foreAnchor.y + 0.004, foreAnchor.z + 0.006);
-    const avBrowBar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.005, 0.006), frameMat);
-    avBrowBar.position.set(0, foreAnchor.y + 0.022, foreAnchor.z - 0.006);
-    avBrowBar.rotation.x = -0.6;
+
+    const avBridge = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.007, 0.009), frameMat);
+    avBridge.position.set(0, 0.029, eyeAnchorZ + 0.012);
+    const avBrowBar = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.006, 0.008), frameMat);
+    avBrowBar.position.set(0, 0.05, eyeAnchorZ + 0.008);
     head.add(avBridge, avBrowBar);
   } else if (id === 'jd') {
     // JD: crisp low fade + lush dense tight-curl crown (fused organic coils, NOT polka-dot grapes!)
@@ -2367,6 +2417,21 @@ export function createCharacter(
       elbowCuff.rotation.x = Math.PI / 2;
       elbowCuff.position.y = -0.26;
       shoulder.add(elbowCuff);
+    }
+
+    // Crisp silver wristwatch on Jadih's left wrist
+    if (id === 'jadih' && side === -1) {
+      const watchMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.18 });
+      const watchBand = new THREE.Mesh(new THREE.TorusGeometry(0.048 * spec.limbScale, 0.012, 8, 16), watchMat);
+      watchBand.rotation.x = Math.PI / 2;
+      watchBand.position.y = -0.215;
+      const watchDial = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.6 })
+      );
+      watchDial.rotation.x = Math.PI / 2;
+      watchDial.position.set(0, -0.215, 0.052 * spec.limbScale);
+      forearm.add(watchBand, watchDial);
     }
 
     // Sculpted Hand (palm + thumb + curved fingers silhouette)

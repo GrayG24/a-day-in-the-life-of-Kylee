@@ -1190,7 +1190,7 @@ export async function createLevel3ViceChase(
       f.rig.group.visible = true;
       f.x = idx === 0 ? -18 : 18;
       f.y = 24 + idx * 3;
-      f.z = -100 - idx * 14;
+      f.z = 92 + idx * 12;
       f.fireTimer = 1.3 + idx * 0.9;
     });
     showToast('DODGE BULLETS & MISSILES! (WASD / SPACE BARREL ROLL)', 3.0);
@@ -1241,8 +1241,9 @@ export async function createLevel3ViceChase(
     slot.doomed = doomed;
     slot.life = 0;
     slot.pos.copy(origin);
-    slot.vel.set((planeX - origin.x) * 0.35, (planeY - origin.y) * 0.35, doomed ? 56 : 44);
+    slot.vel.set((planeX - origin.x) * 0.35, (planeY - origin.y) * 0.35, doomed ? -56 : -44);
     slot.rig.group.position.copy(slot.pos);
+    slot.rig.group.lookAt(slot.pos.x - slot.vel.x, slot.pos.y - slot.vel.y, slot.pos.z - slot.vel.z);
     slot.rig.group.visible = true;
     soundEngine.playSfx('missileLock', doomed ? 1.18 : 1.0, doomed ? 0.85 : 0.62);
     showToast(doomed ? 'INCOMING LOCK — BRACE FOR IMPACT!' : 'MISSILE LOCK! EVADE!', 1.8);
@@ -1982,25 +1983,25 @@ export async function createLevel3ViceChase(
             soundEngine.playSfx('missileLock', 1.0, 0.7);
             fighters.forEach((f, idx) => {
               f.rig.group.visible = true;
-              f.rig.group.position.set(idx === 0 ? -42 : 42, 26, -150);
+              f.rig.group.position.set(idx === 0 ? -42 : 42, 26, 145);
             });
           }
           if (takeoffLineStep === 2) {
             fighters.forEach((f, idx) => {
-              f.rig.group.position.lerp(new THREE.Vector3(idx === 0 ? -18 : 18, 24 + idx * 2, -98), dt * 2.0);
+              f.rig.group.position.lerp(new THREE.Vector3(idx === 0 ? -18 : 18, 24 + idx * 2, 88 + idx * 10), dt * 2.0);
               f.rig.flames.forEach((fl) => fl.scale.set(1, 0.9 + Math.random() * 0.4, 1));
             });
           }
 
-          // Dramatic low-angle runway hero camera sweeping up behind the soaring jet wing
+          // Dramatic runway camera that turns around ahead of the jet to face the chasing fighters behind!
           const pan = Math.min(1, phaseTimer / 6.0);
           const easePan = pan * pan * (3 - 2 * pan);
           tmpCamTarget.set(
-            THREE.MathUtils.lerp(16.5, 4.2, easePan),
-            THREE.MathUtils.lerp(2.8, planeY + 5.2, easePan),
-            THREE.MathUtils.lerp(9.5, 21.5, easePan)
+            THREE.MathUtils.lerp(16.5, 0.0, easePan),
+            THREE.MathUtils.lerp(2.8, planeY + 4.8, easePan),
+            THREE.MathUtils.lerp(9.5, -18.5, easePan)
           );
-          tmpLookTarget.set(0, planeY + 1.1, -14);
+          tmpLookTarget.set(0, planeY + 0.8, THREE.MathUtils.lerp(-14, 34, easePan));
           camera.position.lerp(tmpCamTarget, Math.min(1, dt * 5.0));
           camera.lookAt(tmpLookTarget);
           camera.fov = THREE.MathUtils.lerp(camera.fov, THREE.MathUtils.lerp(42, 56, easePan), dt * 3.5);
@@ -2021,10 +2022,12 @@ export async function createLevel3ViceChase(
             jetSfxTimer = 4.6;
           }
 
+          // Camera is ahead of the nose looking BACK (+Z) at the pursuing fighters,
+          // so screen-left is +X and screen-right is -X.
           let ix = 0;
           let iy = 0;
-          if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
-          if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) ix += 1;
+          if (keys.has('KeyD') || keys.has('ArrowRight')) ix -= 1;
           if (keys.has('KeyW') || keys.has('ArrowUp')) iy += 1;
           if (keys.has('KeyS') || keys.has('ArrowDown')) iy -= 1;
 
@@ -2035,10 +2038,10 @@ export async function createLevel3ViceChase(
           planeY = THREE.MathUtils.clamp(planeY + planeVy * dt, FLIGHT_Y_MIN, FLIGHT_Y_MAX);
 
           privateJet.group.position.set(planeX, planeY, 0);
-          const targetRoll = barrelTimer > 0 ? (1 - barrelTimer / 0.62) * Math.PI * 2 * (ix >= 0 ? -1 : 1) : -planeVx * 0.025;
+          const targetRoll = barrelTimer > 0 ? (1 - barrelTimer / 0.62) * Math.PI * 2 * (ix >= 0 ? 1 : -1) : -planeVx * 0.025;
           privateJet.group.rotation.z = barrelTimer > 0 ? targetRoll : THREE.MathUtils.lerp(privateJet.group.rotation.z, targetRoll, dt * 7);
           privateJet.group.rotation.x = THREE.MathUtils.lerp(privateJet.group.rotation.x, planeVy * 0.018, dt * 7);
-          privateJet.group.rotation.y = THREE.MathUtils.lerp(privateJet.group.rotation.y, -planeVx * 0.008, dt * 6);
+          privateJet.group.rotation.y = THREE.MathUtils.lerp(privateJet.group.rotation.y, planeVx * 0.008, dt * 6);
 
           score += Math.round(dt * 48);
 
@@ -2052,14 +2055,14 @@ export async function createLevel3ViceChase(
             }
           }
 
-          // Wave escalation for fighters
+          // Wave escalation for fighters pursuing from BEHIND (+Z, noses facing -Z at our tail)
           const wave2 = flightTimer >= 9;
           const wave3 = flightTimer >= 19;
           fighters.forEach((f, idx) => {
             const ampX = wave3 ? 16 : 21;
             const targetFx = Math.sin(elapsed * (wave3 ? 1.15 : 0.78) + f.phase) * ampX + (idx === 0 ? -6 : 6);
             const targetFy = 21 + Math.cos(elapsed * 0.92 + f.phase) * 7.5;
-            const targetFz = wave3 ? -66 - idx * 8 : -84 - idx * 10;
+            const targetFz = wave3 ? 66 + idx * 8 : 84 + idx * 10;
             f.x = THREE.MathUtils.lerp(f.x, targetFx, dt * 2.1);
             f.y = THREE.MathUtils.lerp(f.y, targetFy, dt * 2.1);
             f.z = THREE.MathUtils.lerp(f.z, targetFz, dt * 2.0);
@@ -2076,7 +2079,7 @@ export async function createLevel3ViceChase(
               f.fireTimer = rate + Math.random() * 0.35;
               f.flashTimer = 0.08;
               fireBullet(
-                new THREE.Vector3(f.x, f.y - 0.2, f.z + 5),
+                new THREE.Vector3(f.x, f.y - 0.2, f.z - 5),
                 new THREE.Vector3(planeX, planeY, 0)
               );
             }
@@ -2088,7 +2091,7 @@ export async function createLevel3ViceChase(
             if (missileWaveCooldown <= 0) {
               missileWaveCooldown = wave3 ? 3.2 : 4.6;
               const f = fighters[Math.floor(Math.random() * fighters.length)];
-              fireMissile(new THREE.Vector3(f.x, f.y - 0.5, f.z + 4), false);
+              fireMissile(new THREE.Vector3(f.x, f.y - 0.5, f.z - 4), false);
             }
           }
 
@@ -2098,11 +2101,11 @@ export async function createLevel3ViceChase(
             if (planeHull <= 0) {
               triggerPlaneShootDown();
             } else {
-              fireMissile(new THREE.Vector3(fighters[0].x, fighters[0].y, fighters[0].z + 5), true);
+              fireMissile(new THREE.Vector3(fighters[0].x, fighters[0].y, fighters[0].z - 5), true);
             }
           }
 
-          // Update bullets
+          // Update bullets (flying from +Z behind toward -Z past the camera)
           for (const b of bullets) {
             if (!b.active) continue;
             b.life += dt;
@@ -2118,14 +2121,14 @@ export async function createLevel3ViceChase(
                 soundEngine.playSfx('crash', 1.25, 0.58);
                 showToast(`HIT! HULL ${planeHull}%`, 1.0);
               }
-            } else if (b.pos.z > 24 || b.life > 3.5) {
+            } else if (b.pos.z < -26 || b.life > 3.5) {
               b.active = false;
               b.mesh.visible = false;
               bulletsDodged += 1;
             }
           }
 
-          // Update homing missiles
+          // Update homing missiles (flying from +Z behind toward -Z at the private jet)
           for (const m of missiles) {
             if (!m.active) continue;
             m.life += dt;
@@ -2160,7 +2163,7 @@ export async function createLevel3ViceChase(
                 soundEngine.playSfx('dramaticBoom', 1.1, 0.72);
                 showToast(`MISSILE IMPACT! HULL ${planeHull}%`, 1.4);
               }
-            } else if (m.pos.z > 24 || m.life > 5.0) {
+            } else if (m.pos.z < -26 || m.life > 5.0) {
               m.active = false;
               m.rig.group.visible = false;
               missilesDodged += 1;
@@ -2171,8 +2174,8 @@ export async function createLevel3ViceChase(
 
           const jx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
           const jy = shake > 0 ? (Math.random() - 0.5) * shake * 0.7 : 0;
-          tmpCamTarget.set(planeX * 0.78 + jx, planeY + 4.4 + jy, 19.5 + (barrelTimer > 0 ? 2.4 : 0));
-          tmpLookTarget.set(planeX * 0.88, planeY + 0.6, -24);
+          tmpCamTarget.set(planeX * 0.78 + jx, planeY + 4.8 + jy, -18.5 - (barrelTimer > 0 ? 2.4 : 0));
+          tmpLookTarget.set(planeX * 0.88, planeY + 0.6, 36);
           camera.position.lerp(tmpCamTarget, Math.min(1, dt * 6));
           camera.lookAt(tmpLookTarget);
           camera.fov = THREE.MathUtils.lerp(camera.fov, barrelTimer > 0 ? 64 : 56, dt * 5);
@@ -2196,7 +2199,7 @@ export async function createLevel3ViceChase(
 
           const jx = (Math.random() - 0.5) * shake;
           const jy = (Math.random() - 0.5) * shake * 0.6;
-          tmpCamTarget.set(planeX + 12 + jx, Math.max(3.5, planeY + 6.5) + jy, 18);
+          tmpCamTarget.set(planeX + 12 + jx, Math.max(3.5, planeY + 6.5) + jy, -18);
           tmpLookTarget.set(planeX, Math.max(0.5, planeY), 0);
           camera.position.lerp(tmpCamTarget, Math.min(1, dt * 5.2));
           camera.lookAt(tmpLookTarget);

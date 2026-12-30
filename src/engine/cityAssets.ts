@@ -2739,20 +2739,22 @@ export function createPrivateJet(): PrivateJetRig {
     emissiveIntensity: 1.8,
   });
 
-  // Sculpted streamlined fuselage (oriented along -Z after rotating X -PI/2)
+  // Sculpted streamlined fuselage (ascending Y for outward LatheGeometry normals, oriented along -Z after rotating X -PI/2)
   const fuseProfile = [
-    new THREE.Vector2(0.0, 5.6),
-    new THREE.Vector2(0.22, 5.15),
-    new THREE.Vector2(0.62, 4.1),
-    new THREE.Vector2(0.88, 2.7),
-    new THREE.Vector2(0.95, 1.2),
-    new THREE.Vector2(0.95, -1.9),
-    new THREE.Vector2(0.86, -3.1),
-    new THREE.Vector2(0.58, -4.3),
-    new THREE.Vector2(0.24, -5.25),
     new THREE.Vector2(0.0, -5.6),
+    new THREE.Vector2(0.24, -5.25),
+    new THREE.Vector2(0.58, -4.3),
+    new THREE.Vector2(0.86, -3.1),
+    new THREE.Vector2(0.95, -1.9),
+    new THREE.Vector2(0.95, 1.2),
+    new THREE.Vector2(0.88, 2.7),
+    new THREE.Vector2(0.62, 4.1),
+    new THREE.Vector2(0.22, 5.15),
+    new THREE.Vector2(0.0, 5.6),
   ];
-  const fuselage = new THREE.Mesh(new THREE.LatheGeometry(fuseProfile, 28), bodyMat);
+  const fuseGeo = new THREE.LatheGeometry(fuseProfile, 28);
+  fuseGeo.computeVertexNormals();
+  const fuselage = new THREE.Mesh(fuseGeo, bodyMat);
   fuselage.rotation.x = -Math.PI / 2;
   fuselage.scale.set(1.0, 1.0, 1.06);
   fuselage.castShadow = true;
