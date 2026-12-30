@@ -473,13 +473,13 @@ export async function createLevel3ViceChase(
   playerCar.group.position.set(2.6, 0, 0);
   chaseGroup.add(playerCar.group);
 
-  const jadih = createCharacter('jadih');
+  const jadih = createCharacter('jadih', renderer);
   jadih.root.scale.setScalar(0.92);
   jadih.root.position.copy(playerCar.seatDriverPos);
   jadih.root.rotation.y = Math.PI;
   playerCar.group.add(jadih.root);
 
-  const kylee = createCharacter('kylee');
+  const kylee = createCharacter('kylee', renderer);
   kylee.root.scale.setScalar(0.92);
   kylee.root.position.copy(playerCar.seatPassengerPos);
   kylee.root.rotation.y = Math.PI;
@@ -961,7 +961,7 @@ export async function createLevel3ViceChase(
   }
 
   // Kylee waking up on the warm white beach sand overlooking the lagoon!
-  const kyleeBeach = createCharacter('kylee');
+  const kyleeBeach = createCharacter('kylee', renderer);
   kyleeBeach.root.position.set(4, 0.68, 62);
   kyleeBeach.root.rotation.y = 0.25;
   bahamasGroup.add(kyleeBeach.root);
