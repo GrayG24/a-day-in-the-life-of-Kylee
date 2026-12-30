@@ -1176,7 +1176,7 @@ export async function createLevel3ViceChase(
     });
     smokePool.forEach((s) => (s.mesh.visible = false));
     setActVisibility('sky');
-    soundEngine.setAmbience('chase');
+    soundEngine.setAmbience('none');
     soundEngine.playSfx('jetEngine', 0.92, 0.9);
     setBannerLine('JADIH', "Private jet's warmed up on the strip — get in, we're flying out of here!", '#7dd3fc', 2.4);
   }
@@ -1231,7 +1231,7 @@ export async function createLevel3ViceChase(
     slot.mesh.position.copy(slot.pos);
     slot.mesh.lookAt(slot.pos.x + slot.vel.x, slot.pos.y + slot.vel.y, slot.pos.z + slot.vel.z);
     slot.mesh.visible = true;
-    soundEngine.playSfx('bulletFire', 0.92 + Math.random() * 0.25, 0.52);
+    soundEngine.playSfx('bulletFire', 0.96 + Math.random() * 0.08, 0.24);
   }
 
   function fireMissile(origin: THREE.Vector3, doomed = false) {
@@ -1552,13 +1552,13 @@ export async function createLevel3ViceChase(
               carY = 0;
               carVy = 0;
               shake = Math.max(shake, 0.42);
-              soundEngine.playSfx('crash', 0.65, 0.4);
+              soundEngine.playSfx('crash', 0.72, 0.22);
             }
           }
 
-          if (carY === 0 && Math.abs(steerInput) > 0.5 && Math.abs(carVx) > 8 && screechCooldown <= 0) {
-            soundEngine.playSfx('tireScreech', 0.94 + Math.random() * 0.15, 0.28);
-            screechCooldown = 0.72;
+          if (carY === 0 && Math.abs(steerInput) > 0.5 && Math.abs(carVx) > 10.5 && screechCooldown <= 0) {
+            soundEngine.playSfx('tireScreech', 1.0, 0.16);
+            screechCooldown = 2.2;
           }
 
           distance = Math.min(TARGET_DISTANCE, distance + activeSpeed * dt * 1.15);
@@ -1568,7 +1568,7 @@ export async function createLevel3ViceChase(
             chopperActive = true;
             chopper.group.visible = true;
             spotDisc.visible = true;
-            soundEngine.playSfx('siren', 0.88, 0.72);
+            soundEngine.playSfx('siren', 0.95, 0.45);
             setBannerLine('JADIH', 'Chopper just locked on! Stay out of the spotlight!', '#7dd3fc', 3.4);
             showToast('VCPD HELICOPTER INBOUND!', 2.4);
           }
@@ -1582,7 +1582,7 @@ export async function createLevel3ViceChase(
             cops[3].active = true;
             cops[3].rig.group.visible = true;
             cops[3].zOffset = 28;
-            soundEngine.playSfx('siren', 1.18, 0.85);
+            soundEngine.playSfx('siren', 1.05, 0.5);
             setBannerLine('JADIH', '4th cruiser closing in! Punch it to the private airstrip!', '#7dd3fc', 3.2);
             showToast('FINAL SPRINT! 4 CRUISERS PURSUING!', 2.4);
           }
@@ -1593,15 +1593,11 @@ export async function createLevel3ViceChase(
           if (bustedMeter >= 100) {
             phase = 'busted';
             phaseTimer = 0;
-            soundEngine.playSfx('siren', 1.0, 0.9);
-            soundEngine.playSfx('dramaticBoom', 0.85, 0.9);
+            soundEngine.playSfx('siren', 1.0, 0.55);
+            soundEngine.playSfx('dramaticBoom', 0.85, 0.78);
           }
 
-          sirenTimer -= dt;
-          if (sirenTimer <= 0) {
-            soundEngine.playSfx('siren', 0.92 + Math.random() * 0.22, 0.36);
-            sirenTimer = sprintActive ? 2.0 : 2.8 + Math.random() * 1.4;
-          }
+          void sirenTimer;
 
           const remaining = TARGET_DISTANCE - distance;
           if (remaining < 240) {
@@ -1793,7 +1789,6 @@ export async function createLevel3ViceChase(
               c.rz = (Math.random() - 0.5) * 14;
               conesSmashed += 1;
               score += 25;
-              soundEngine.playSfx('uiClick', 1.4, 0.45);
             }
           }
           c.mesh.position.set(c.x, c.y, c.z);
@@ -2022,8 +2017,8 @@ export async function createLevel3ViceChase(
 
           jetSfxTimer -= dt;
           if (jetSfxTimer <= 0) {
-            soundEngine.playSfx('jetEngine', 1.0 + Math.random() * 0.14, 0.34);
-            jetSfxTimer = 2.6;
+            soundEngine.playSfx('jetEngine', 1.0, 0.16);
+            jetSfxTimer = 4.6;
           }
 
           let ix = 0;
@@ -2465,7 +2460,7 @@ export async function createLevel3ViceChase(
             ? {
                 eyebrow: 'THE BAHAMAS',
                 title: 'CHAPTER ONE COMPLETE',
-                subtitle: 'A pigeon, Joe in his Skims, 4 police cruisers, fighter jets, and a crashed private jet — somehow Kylee landed in paradise.',
+                subtitle: 'A pigeon, Joe in his Skims, 4 police cruisers, fighter jets, and a crashed private jet — somehow Kylee landed in paradise... or did she?',
                 tone: 'finale',
                 showMenuButton: true,
                 secondaryLabel: 'Replay Level 3',

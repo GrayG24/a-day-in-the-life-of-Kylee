@@ -1066,6 +1066,78 @@ function makeShoe(upperColor: number, accentColor: number, soleColor: number, is
   return g;
 }
 
+const CHARACTER_LABELS: Partial<Record<CharacterId, { label: string; accent: string }>> = {
+  kylee: { label: 'Kylee', accent: '#f9a8d4' },
+  crispy: { label: 'Crispy', accent: '#fde047' },
+  bazerk: { label: 'Bazerk', accent: '#fb923c' },
+  joe: { label: 'Joe', accent: '#a5b4fc' },
+  justin: { label: 'Justin', accent: '#6ee7b7' },
+  jd: { label: 'JD', accent: '#7dd3fc' },
+  jadih: { label: 'Jadih', accent: '#38bdf8' },
+};
+
+function createCharacterNameTag(
+  label: string,
+  accent: string,
+  renderer?: THREE.WebGLRenderer
+): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 72;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 72);
+    ctx.font = '700 32px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+    const textWidth = ctx.measureText(label).width;
+    const pillW = Math.min(240, Math.max(96, textWidth + 46));
+    const pillH = 48;
+    const x = (256 - pillW) / 2;
+    const y = (72 - pillH) / 2;
+    const r = pillH / 2;
+
+    const drawPill = () => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + pillW - r, y);
+      ctx.quadraticCurveTo(x + pillW, y, x + pillW, y + r);
+      ctx.quadraticCurveTo(x + pillW, y + pillH, x + pillW - r, y + pillH);
+      ctx.lineTo(x + r, y + pillH);
+      ctx.quadraticCurveTo(x, y + pillH, x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
+
+    ctx.fillStyle = 'rgba(24, 10, 30, 0.78)';
+    drawPill();
+    ctx.fill();
+
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = accent;
+    drawPill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff7fa';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 128, 37);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  if (renderer) {
+    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  }
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.08, 0.305, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 export function createCharacter(
   id: CharacterId,
   renderer?: THREE.WebGLRenderer,
@@ -1075,6 +1147,13 @@ export function createCharacter(
   const body = new THREE.Group(); // hip pivot at y = 0.80
   body.position.set(0, 0.8, 0);
   root.add(body);
+
+  const labelInfo = CHARACTER_LABELS[id];
+  if (labelInfo) {
+    const nameTag = createCharacterNameTag(labelInfo.label, labelInfo.accent, renderer);
+    nameTag.position.set(0, 1.48, 0);
+    body.add(nameTag);
+  }
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1.15, 1.15),

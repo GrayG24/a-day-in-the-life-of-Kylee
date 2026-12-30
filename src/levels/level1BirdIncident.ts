@@ -1416,11 +1416,11 @@ export async function createLevel1BirdIncident(
         mouseSteerX *= 0.25;
 
         const fwd = new THREE.Vector3(Math.sin(birdYaw), 0, Math.cos(birdYaw));
-        const moveInput =
-          (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) -
-          (keys.has('KeyS') || keys.has('ArrowDown') ? 0.6 : 0);
+        const moveInput = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 0.6 : 0);
         const speedTarget = 22 + moveInput * 14;
-        const ascend = (keys.has('Space') ? 1 : 0) - (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : 0);
+        const ascend =
+          (keys.has('Space') || keys.has('ArrowUp') ? 1 : 0) -
+          (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('ArrowDown') ? 1 : 0);
 
         birdVel.x = THREE.MathUtils.damp(birdVel.x, fwd.x * speedTarget, 4.5, dt);
         birdVel.z = THREE.MathUtils.damp(birdVel.z, fwd.z * speedTarget, 4.5, dt);
@@ -1890,7 +1890,7 @@ export async function createLevel1BirdIncident(
         checkpointToast,
         controlsHint:
           phase === 'flight'
-            ? 'WASD Fly · Mouse/Drag Turn · Space Up · Shift Down · Avoid Buildings!'
+            ? 'WASD Fly · Mouse/Drag Turn · ↑/Space Up · ↓/Shift Down · Avoid Buildings!'
             : phase === 'drop'
             ? 'WASD Aim Straight Down · Shift Fall Faster · Hit Kylee Only!'
             : undefined,

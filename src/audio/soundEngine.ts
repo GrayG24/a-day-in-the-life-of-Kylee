@@ -94,6 +94,8 @@ class GameSoundEngine {
   private ambience = new Map<AmbienceName, Howl>();
   private urls: string[] = [];
   private activeAmbience: AmbienceName = 'none';
+  private fadeTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSfxAt = new Map<SfxName, number>();
   private initialized = false;
   private muffleFilter: BiquadFilterNode | null = null;
   private settings: GameSettings = {
@@ -428,96 +430,137 @@ class GameSoundEngine {
 
     this.sfx.set(
       'siren',
-      reg(
-        synth(1.4, (t) => {
-          const env = Math.sin(Math.min(1, t / 1.4) * Math.PI);
-          const freq = t < 0.7 ? 680 + (t / 0.7) * 320 : 1000 - ((t - 0.7) / 0.7) * 320;
-          const tone = Math.sin(2 * Math.PI * freq * t) * 0.45 + Math.sin(2 * Math.PI * freq * 2 * t) * 0.14;
-          return tone * env * 0.72;
-        }),
-        { volume: 0.52 }
-      )
+      (() => {
+        let phase = 0;
+        return reg(
+          synth(1.0, (t, _i, sr) => {
+            const norm = t / 1.0;
+            const env = Math.min(1, t / 0.04) * Math.min(1, (1.0 - t) / 0.06);
+            // Classic police cruiser yelp (smooth 2-cycle 680–1040 Hz sweep)
+            const freq = 860 - 180 * Math.cos(2 * Math.PI * 2 * norm);
+            phase += (2 * Math.PI * freq) / sr;
+            const raw = Math.sin(phase) * 0.72 + Math.sin(phase * 2) * 0.14 + Math.sin(phase * 3) * 0.1;
+            return Math.tanh(raw * 1.15) * 0.42 * env;
+          }),
+          { volume: 0.34 }
+        );
+      })()
     );
 
     this.sfx.set(
       'boost',
-      reg(
-        synth(0.62, (t) => {
-          const env = Math.sin(Math.min(1, t / 0.62) * Math.PI);
-          const whoosh = (Math.random() * 2 - 1) * 0.28;
-          const turbo = Math.sin(2 * Math.PI * (220 + t * 1100) * t) * 0.24;
-          const sub = Math.sin(2 * Math.PI * (78 + t * 140) * t) * 0.26;
-          return (whoosh + turbo + sub) * env;
-        }),
-        { volume: 0.62 }
-      )
+      (() => {
+        let phase = 0;
+        let subPhase = 0;
+        let lpNoise = 0;
+        return reg(
+          synth(0.55, (t, _i, sr) => {
+            const norm = t / 0.55;
+            const env = Math.sin(norm * Math.PI);
+            lpNoise = lpNoise * 0.88 + (Math.random() * 2 - 1) * 0.12;
+            const freq = 140 + norm * 320;
+            phase += (2 * Math.PI * freq) / sr;
+            subPhase += (2 * Math.PI * (68 + norm * 55)) / sr;
+            return (lpNoise * 0.38 + Math.sin(phase) * 0.18 + Math.sin(subPhase) * 0.28) * env;
+          }),
+          { volume: 0.48 }
+        );
+      })()
     );
 
     this.sfx.set(
       'crash',
-      reg(
-        synth(0.55, (t) => {
-          const env = Math.exp(-t * 6.5);
-          const thud = Math.sin(2 * Math.PI * (120 * Math.exp(-t * 7)) * t) * 0.62;
-          const crunch = (Math.random() * 2 - 1) * 0.65;
-          const metallic = Math.sin(2 * Math.PI * 510 * t) * 0.16 * Math.exp(-t * 14);
-          return (thud + crunch + metallic) * env;
-        }),
-        { volume: 0.74 }
-      )
+      (() => {
+        let phase = 0;
+        let lpNoise = 0;
+        return reg(
+          synth(0.48, (t, _i, sr) => {
+            const env = Math.exp(-t * 7.2);
+            lpNoise = lpNoise * 0.78 + (Math.random() * 2 - 1) * 0.22;
+            const freq = Math.max(42, 128 * Math.exp(-t * 6.5));
+            phase += (2 * Math.PI * freq) / sr;
+            const thud = Math.sin(phase) * 0.62;
+            const crunch = lpNoise * 0.65 * Math.exp(-t * 4.5);
+            return (thud + crunch) * env;
+          }),
+          { volume: 0.66 }
+        );
+      })()
     );
 
     this.sfx.set(
       'tireScreech',
-      reg(
-        synth(0.32, (t) => {
-          const env = Math.sin(Math.min(1, t / 0.32) * Math.PI);
-          const sq1 = Math.sin(2 * Math.PI * (1420 + Math.sin(t * 48) * 160) * t) * 0.26;
-          const sq2 = Math.sin(2 * Math.PI * (1780 + Math.sin(t * 62) * 120) * t) * 0.18;
-          return (sq1 + sq2 + (Math.random() * 2 - 1) * 0.08) * env;
-        }),
-        { volume: 0.36 }
-      )
+      (() => {
+        let lpNoise = 0;
+        let prevNoise = 0;
+        return reg(
+          synth(0.28, (t) => {
+            const env = Math.sin(Math.min(1, t / 0.28) * Math.PI);
+            const raw = Math.random() * 2 - 1;
+            // Gentle band-limited scrub instead of harsh dual-FM whistle
+            lpNoise = lpNoise * 0.82 + raw * 0.18;
+            const bp = lpNoise - prevNoise * 0.85;
+            prevNoise = lpNoise;
+            return bp * 0.55 * env;
+          }),
+          { volume: 0.26 }
+        );
+      })()
     );
 
     this.sfx.set(
       'engineRev',
-      reg(
-        synth(0.45, (t) => {
-          const env = Math.sin(Math.min(1, t / 0.45) * Math.PI);
-          const base = 68 + t * 92;
-          const saw = (base * t - Math.floor(base * t)) * 2 - 1;
-          return (saw * 0.28 + Math.sin(2 * Math.PI * base * t) * 0.32) * env;
-        }),
-        { volume: 0.44 }
-      )
+      (() => {
+        let phase = 0;
+        return reg(
+          synth(0.48, (t, _i, sr) => {
+            const norm = t / 0.48;
+            const env = Math.sin(norm * Math.PI);
+            const base = 64 + Math.sin(norm * Math.PI) * 58;
+            phase += (2 * Math.PI * base) / sr;
+            const warmth = Math.sin(phase) * 0.42 + Math.sin(phase * 2) * 0.2 + Math.sin(phase * 3) * 0.08;
+            return warmth * env * 0.85;
+          }),
+          { volume: 0.4 }
+        );
+      })()
     );
 
     this.sfx.set(
       'jetEngine',
-      reg(
-        synth(1.4, (t) => {
-          const env = Math.sin(Math.min(1, t / 1.4) * Math.PI);
-          const noise = (Math.random() * 2 - 1) * 0.48;
-          const turbine = Math.sin(2 * Math.PI * (140 + t * 210) * t) * 0.22;
-          const sub = Math.sin(2 * Math.PI * (62 + t * 34) * t) * 0.26;
-          return (noise + turbine + sub) * env * 0.72;
-        }),
-        { volume: 0.62 }
-      )
+      (() => {
+        let phase = 0;
+        let lpNoise = 0;
+        return reg(
+          synth(1.2, (t, _i, sr) => {
+            const norm = t / 1.2;
+            const env = Math.sin(norm * Math.PI);
+            lpNoise = lpNoise * 0.9 + (Math.random() * 2 - 1) * 0.1;
+            const freq = 92 + norm * 48;
+            phase += (2 * Math.PI * freq) / sr;
+            return (lpNoise * 0.55 + Math.sin(phase) * 0.24) * env * 0.72;
+          }),
+          { volume: 0.4 }
+        );
+      })()
     );
 
     this.sfx.set(
       'bulletFire',
-      reg(
-        synth(0.11, (t) => {
-          const env = Math.exp(-t * 34);
-          const pop = Math.sin(2 * Math.PI * (340 - t * 1800) * t) * 0.55;
-          const crack = (Math.random() * 2 - 1) * 0.55;
-          return (pop + crack) * env;
-        }),
-        { volume: 0.34 }
-      )
+      (() => {
+        let phase = 0;
+        let lpNoise = 0;
+        return reg(
+          synth(0.09, (t, _i, sr) => {
+            const env = Math.exp(-t * 42);
+            lpNoise = lpNoise * 0.72 + (Math.random() * 2 - 1) * 0.28;
+            const freq = Math.max(65, 290 * Math.exp(-t * 18));
+            phase += (2 * Math.PI * freq) / sr;
+            return (Math.sin(phase) * 0.48 + lpNoise * 0.45) * env;
+          }),
+          { volume: 0.24 }
+        );
+      })()
     );
 
     this.sfx.set(
@@ -630,25 +673,21 @@ class GameSoundEngine {
 
     this.ambience.set(
       'chase',
-      reg(
-        synth(4.0, (t) => {
-          // Retro Vice-City synthwave pulsing bassline (120 BPM 8th-notes) + distant wail + road rush
-          const beatIdx = Math.floor(t * 4) % 16;
-          const bassNotes = [55, 55, 55, 55, 65.41, 65.41, 65.41, 65.41, 73.42, 73.42, 73.42, 73.42, 49, 49, 61.74, 61.74];
-          const f = bassNotes[beatIdx];
-          const local = (t * 4) % 1;
-          const env = Math.exp(-local * 5.2);
-          const saw = (f * t - Math.floor(f * t)) * 2 - 1;
-          const bass = (saw * 0.22 + Math.sin(2 * Math.PI * f * t) * 0.28) * env;
-          const road = (Math.random() * 2 - 1) * 0.045;
-          const distantSiren =
-            Math.sin(2 * Math.PI * (760 + 180 * Math.sin(2 * Math.PI * 0.5 * t)) * t) *
-            0.025 *
-            (0.45 + 0.55 * Math.sin(2 * Math.PI * 0.25 * t));
-          return bass + road + distantSiren;
-        }),
-        { volume: 0.38, loop: true }
-      )
+      (() => {
+        let phase = 0;
+        // Normal classic police cruiser siren wail (smooth 4s cycle, 670–1040 Hz)
+        return reg(
+          synth(4.0, (t, _i, sr) => {
+            const norm = t / 4.0;
+            const freq = 855 - 185 * Math.cos(2 * Math.PI * norm);
+            phase += (2 * Math.PI * freq) / sr;
+            const raw = Math.sin(phase) * 0.72 + Math.sin(phase * 2) * 0.14 + Math.sin(phase * 3) * 0.1;
+            const seam = Math.min(1, t / 0.025) * Math.min(1, (4.0 - t) / 0.025);
+            return Math.tanh(raw * 1.12) * 0.34 * seam;
+          }),
+          { volume: 0.24, loop: true }
+        );
+      })()
     );
 
     this.applySettings(this.settings);
@@ -666,7 +705,7 @@ class GameSoundEngine {
   }
 
   private getAmbienceVolume(name: AmbienceName): number {
-    const base = name === 'ominous' ? 0.5 : name === 'chase' ? 0.44 : name === 'menu' ? 0.4 : 0.36;
+    const base = name === 'ominous' ? 0.5 : name === 'chase' ? 0.34 : name === 'menu' ? 0.4 : 0.36;
     return base * this.settings.musicVolume;
   }
 
@@ -674,6 +713,22 @@ class GameSoundEngine {
     if (!this.initialized) this.init();
     const h = this.sfx.get(name);
     if (!h) return;
+    const now = performance.now();
+    const minGap =
+      name === 'siren'
+        ? 1100
+        : name === 'jetEngine'
+        ? 900
+        : name === 'tireScreech'
+        ? 450
+        : name === 'bulletFire'
+        ? 140
+        : name === 'crash'
+        ? 140
+        : 0;
+    if (minGap > 0 && now - (this.lastSfxAt.get(name) ?? 0) < minGap) return;
+    this.lastSfxAt.set(name, now);
+    if (name === 'siren' || name === 'jetEngine') h.stop();
     const id = h.play();
     h.rate(rate, id);
     h.volume(Math.min(1, this.settings.sfxVolume * volumeScale), id);
@@ -682,13 +737,20 @@ class GameSoundEngine {
   setAmbience(name: AmbienceName): void {
     if (!this.initialized) this.init();
     if (this.activeAmbience === name) return;
-    const prev = this.ambience.get(this.activeAmbience);
+    if (this.fadeTimer) {
+      clearTimeout(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+    const prevName = this.activeAmbience;
+    const prev = this.ambience.get(prevName);
     if (prev) {
-      prev.fade(prev.volume(), 0, 450);
-      setTimeout(() => {
-        if (this.activeAmbience !== name) return;
-        prev.stop();
-      }, 480);
+      prev.fade(prev.volume(), 0, 420);
+      this.fadeTimer = setTimeout(() => {
+        if (this.activeAmbience !== prevName) {
+          prev.stop();
+        }
+        this.fadeTimer = null;
+      }, 450);
     }
     this.activeAmbience = name;
     if (name === 'none') return;
@@ -697,7 +759,7 @@ class GameSoundEngine {
       next.stop();
       next.volume(0);
       next.play();
-      next.fade(0, this.getAmbienceVolume(name), 700);
+      next.fade(0, this.getAmbienceVolume(name), 650);
     }
   }
 

@@ -110,6 +110,17 @@ export function Modals({
             <p className="font-display text-2xl sm:text-3xl font-bold text-[#fff7fa]">
               Created by Graycen
             </p>
+            <p className="mt-4 text-base text-pink-100/90">
+              inspired by Kyleepedia by adan
+            </p>
+            <a
+              href="https://kyleepedia.kyleelore.workers.dev/#archive"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block text-sm font-medium text-pink-300 underline decoration-pink-300/60 underline-offset-4 hover:text-amber-200 transition-colors break-all"
+            >
+              https://kyleepedia.kyleelore.workers.dev/#archive
+            </a>
           </div>
         )}
 
