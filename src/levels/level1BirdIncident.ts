@@ -987,6 +987,7 @@ export async function createLevel1BirdIncident(
   let wrongPedHit: PedEntry | null = null;
   let crashAutoRestart = 2.5;
   let poopReleasedInCutscene = false;
+  let targetLockDelayTimer = 0;
 
   const birdPos = new THREE.Vector3(0, 26, 44);
   const birdVel = new THREE.Vector3();
@@ -1005,11 +1006,12 @@ export async function createLevel1BirdIncident(
 
   const onKeyDown = (e: KeyboardEvent) => {
     keys.add(e.code);
+    if (e.repeat) return;
     if (e.code === 'KeyE' && phase === 'flight' && snacksCollected >= TOTAL_FOOD_TARGETS) {
       startTargetLockPhase();
-    } else if (phase === 'targetLock' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) {
+    } else if (phase === 'targetLock' && phaseTimer > 0.65 && (e.code === 'KeyE' || e.code === 'Enter')) {
       startPoopCutscene();
-    } else if (phase === 'poopCutscene' && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) {
+    } else if (phase === 'poopCutscene' && phaseTimer > 0.65 && (e.code === 'KeyE' || e.code === 'Enter')) {
       startDropPhase();
     }
   };
@@ -1131,6 +1133,7 @@ export async function createLevel1BirdIncident(
   const startTargetLockPhase = () => {
     phase = 'targetLock';
     phaseTimer = 0;
+    targetLockDelayTimer = 0;
     foodMarkerPool.forEach((m) => {
       m.mesh.visible = false;
       m.beam.visible = false;
@@ -1144,7 +1147,9 @@ export async function createLevel1BirdIncident(
   const startPoopCutscene = () => {
     phase = 'poopCutscene';
     phaseTimer = 0;
+    targetLockDelayTimer = 0;
     poopReleasedInCutscene = false;
+    bird.root.visible = true;
     birdPos.set(kyleeX, DROP_START_HEIGHT + 3.5, kyleeZ + 1.5);
     birdYaw = Math.PI;
     bird.root.position.copy(birdPos);
@@ -1156,9 +1161,9 @@ export async function createLevel1BirdIncident(
     soundEngine.playSfx('wingFlap', 1.0, 0.55);
     showIntro('INCOMING PAYLOAD...');
     cine.snap(
-      new THREE.Vector3(birdPos.x + 11.5, birdPos.y + 0.8, birdPos.z + 8.5),
-      new THREE.Vector3(birdPos.x, birdPos.y - 0.6, birdPos.z),
-      38,
+      new THREE.Vector3(birdPos.x + 8.5, birdPos.y + 0.65, birdPos.z + 6.5),
+      new THREE.Vector3(birdPos.x, birdPos.y - 0.5, birdPos.z),
+      40,
       0
     );
   };
@@ -1217,6 +1222,8 @@ export async function createLevel1BirdIncident(
     replayIndex = 0;
     crashAutoRestart = 2.5;
     poopReleasedInCutscene = false;
+    targetLockDelayTimer = 0;
+    bird.root.visible = true;
     if (wrongPedHit) {
       wrongPedHit.hit = false;
       wrongPedHit.rig.setExpression('neutral');
@@ -1425,10 +1432,18 @@ export async function createLevel1BirdIncident(
         birdPos.z = THREE.MathUtils.clamp(birdPos.z, -330, 330);
         birdPos.y = THREE.MathUtils.clamp(birdPos.y, 4.2, 185);
 
+        if (targetLockDelayTimer > 0) {
+          targetLockDelayTimer -= dt;
+          if (targetLockDelayTimer <= 0) {
+            targetLockDelayTimer = 0;
+            startTargetLockPhase();
+          }
+        }
         // Building collision death!
-        if (isInsideBuilding(birdPos, 1.05)) {
+        if (phase === 'flight' && isInsideBuilding(birdPos, 1.05)) {
+          targetLockDelayTimer = 0;
           triggerBuildingCrash(birdPos.clone());
-        } else {
+        } else if (phase === 'flight') {
           bird.root.position.copy(birdPos);
           bird.root.rotation.order = 'YXZ';
           const pitchTarget = THREE.MathUtils.clamp(-birdVel.y * 0.044, -0.62, 0.62);
@@ -1470,9 +1485,7 @@ export async function createLevel1BirdIncident(
               } else {
                 soundEngine.playSfx('checkpoint');
                 showToast('STOMACH FULL! Locking onto Kylee...');
-                setTimeout(() => {
-                  if (phase === 'flight') startTargetLockPhase();
-                }, 650);
+                targetLockDelayTimer = 0.65;
               }
             }
           });
@@ -1593,7 +1606,7 @@ export async function createLevel1BirdIncident(
           dt
         );
 
-        if (phaseTimer >= 2.75) startDropPhase();
+        if (phaseTimer >= 3.1) startDropPhase();
       } else if (phase === 'drop') {
         // Stable, crystal-clear steering aligned directly to screen axes (W north / S south / A west / D east)
         const steerSpeed = 20;

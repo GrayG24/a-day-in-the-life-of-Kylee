@@ -12,10 +12,51 @@ import {
   createDrone,
   createPalmTree,
   createStylizedBird,
+  createWoodenSpoon,
 } from '../engine/characterBuilder';
 import { createBeachLoungeChair, createBeachUmbrella, createTikiCabana } from '../engine/cityAssets';
 import { createVolumetricBeam } from '../engine/postEffects';
+import { soundEngine } from '../audio/soundEngine';
 import { SceneController } from '../types/game';
+
+function createBeachTowelTexture(renderer: THREE.WebGLRenderer): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Cozy pastel cream base with soft pink & sky-blue beach stripes
+    ctx.fillStyle = '#fff5f7';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const stripes: [number, number, string][] = [
+      [18, 28, '#93c5fd'],
+      [58, 12, '#f9a8d4'],
+      [86, 36, '#7dd3fc'],
+      [138, 16, '#fbcfe8'],
+      [170, 32, '#93c5fd'],
+      [218, 18, '#f9a8d4'],
+    ];
+    for (const [y, h, color] of stripes) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, y, 256, h);
+    }
+
+    // Subtle terry-cloth woven horizontal texture
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    for (let y = 0; y < 256; y += 4) {
+      ctx.fillRect(0, y, 256, 1);
+    }
+    ctx.fillStyle = 'rgba(30,41,59,0.06)';
+    for (let x = 0; x < 256; x += 6) {
+      ctx.fillRect(x, 0, 1, 256);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
 
 /**
  * Reworked Main Menu scene: grounded sunset coastal boardwalk & sandy beach cove
@@ -23,7 +64,10 @@ import { SceneController } from '../types/game';
  * soft volumetric sunset rays, Kylee/Crispy/Joe gathered by a Bloom can, and
  * the pigeon + drone cruising overhead. Zero floating island cone!
  */
-export function createMenuScene(renderer: THREE.WebGLRenderer): SceneController {
+export function createMenuScene(
+  renderer: THREE.WebGLRenderer,
+  onSecretTrigger?: () => void
+): SceneController {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1f1436);
   scene.fog = new THREE.FogExp2(0x4c2459, 0.0085);
@@ -144,6 +188,105 @@ export function createMenuScene(renderer: THREE.WebGLRenderer): SceneController 
   chair.rotation.y = -0.65;
   scene.add(chair);
 
+  // Secret draggable beach towel next to the beach chair
+  const towelRestPos = new THREE.Vector3(4.25, 0.058, 4.15);
+  const towelGroup = new THREE.Group();
+  const towelTex = createBeachTowelTexture(renderer);
+  const towelGeo = new THREE.BoxGeometry(1.12, 0.05, 0.78, 12, 1, 8);
+  const tPos = towelGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < tPos.count; i++) {
+    const tx = tPos.getX(i);
+    const ty = tPos.getY(i);
+    const tz = tPos.getZ(i);
+    const wave = Math.sin(tx * 4.5) * 0.012 + Math.cos(tz * 5.2) * 0.008;
+    const edgeDroop = (Math.abs(tx) > 0.45 ? -0.012 : 0) + (Math.abs(tz) > 0.32 ? -0.008 : 0);
+    tPos.setY(i, ty + wave + edgeDroop);
+  }
+  towelGeo.computeVertexNormals();
+  const towelMesh = new THREE.Mesh(
+    towelGeo,
+    new THREE.MeshStandardMaterial({
+      map: towelTex,
+      roughness: 0.92,
+      metalness: 0.0,
+    })
+  );
+  towelMesh.castShadow = true;
+  towelMesh.receiveShadow = true;
+  towelGroup.add(towelMesh);
+
+  // Subtle folded edge cuff & cotton fringe tassels
+  const fringeMat = new THREE.MeshStandardMaterial({ color: 0xfff1f5, roughness: 0.95 });
+  for (let i = -4; i <= 4; i++) {
+    [-0.59, 0.59].forEach((sideX) => {
+      const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.009, 0.085, 6), fringeMat);
+      tassel.rotation.z = Math.PI / 2;
+      tassel.position.set(sideX, -0.012, i * 0.08);
+      towelGroup.add(tassel);
+    });
+  }
+
+  // Generous invisible hitbox so clicking & dragging feels effortless
+  const towelHitBox = new THREE.Mesh(
+    new THREE.BoxGeometry(1.48, 0.42, 1.15),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  towelHitBox.position.y = 0.16;
+  towelGroup.add(towelHitBox);
+
+  towelGroup.position.copy(towelRestPos);
+  towelGroup.rotation.y = -0.35;
+  scene.add(towelGroup);
+
+  // Secret wooden spoon sticking out of the sand closer to the edge
+  const spoonAnchor = new THREE.Group();
+  const spoonBasePos = new THREE.Vector3(7.15, 0.03, 4.35);
+  spoonAnchor.position.copy(spoonBasePos);
+
+  const sandMound = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), sandMat);
+  sandMound.scale.set(1.15, 0.26, 1.05);
+  sandMound.position.y = -0.015;
+  sandMound.receiveShadow = true;
+  spoonAnchor.add(sandMound);
+
+  const spoonPivot = new THREE.Group();
+  const woodenSpoon = createWoodenSpoon(renderer);
+  woodenSpoon.scale.setScalar(0.85);
+  woodenSpoon.position.y = 0.22;
+  woodenSpoon.rotation.set(0.24, -0.55, -0.28);
+  spoonPivot.add(woodenSpoon);
+  spoonAnchor.add(spoonPivot);
+  scene.add(spoonAnchor);
+
+  // Soft golden sand sparkles around the spoon while rubbing
+  const sparkleCount = 12;
+  const sparkleData: { mesh: THREE.Mesh; vel: THREE.Vector3; life: number }[] = [];
+  const sparkleGeo = new THREE.OctahedronGeometry(0.045, 0);
+  const sparkleMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0,
+  });
+  for (let i = 0; i < sparkleCount; i++) {
+    const m = new THREE.Mesh(sparkleGeo, sparkleMat.clone());
+    m.visible = false;
+    scene.add(m);
+    sparkleData.push({ mesh: m, vel: new THREE.Vector3(), life: 0 });
+  }
+  let sparkleCursor = 0;
+  const spawnRubSparkle = (origin: THREE.Vector3) => {
+    const s = sparkleData[sparkleCursor % sparkleData.length];
+    sparkleCursor++;
+    s.mesh.visible = true;
+    s.mesh.position.set(
+      origin.x + (Math.random() - 0.5) * 0.45,
+      origin.y + 0.45 + Math.random() * 0.45,
+      origin.z + (Math.random() - 0.5) * 0.45
+    );
+    s.vel.set((Math.random() - 0.5) * 1.1, 0.9 + Math.random() * 0.9, (Math.random() - 0.5) * 1.1);
+    s.life = 0.48;
+  };
+
   // Natural curving coastal palm trees
   const palmConfigs: [number, number, number, number][] = [
     [7.8, 0.02, 0.2, 1.15],
@@ -263,21 +406,199 @@ export function createMenuScene(renderer: THREE.WebGLRenderer): SceneController 
   );
   scene.add(stars);
 
+  // Raycast dragging state for the secret beach towel & spoon rub interaction
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.08);
+  const dragHit = new THREE.Vector3();
+  const prevTowelPos = new THREE.Vector3().copy(towelRestPos);
+  const dragOffset = new THREE.Vector3();
+
+  let draggingTowel = false;
+  let towelReturning = false;
+  let hoveringTowel = false;
+  let rubDistance = 0;
+  let spoonShake = 0;
+  let lastRubFxAt = 0;
+  let lastRubSoundAt = 0;
+  let targetTowelY = towelRestPos.y;
+  let towelTiltZ = 0;
+  let towelTiltX = 0;
+  let paused = false;
+
+  const updatePointerNdc = (e: PointerEvent) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  };
+
   let mouseX = 0;
   let mouseY = 0;
-  const onPointerMove = (e: PointerEvent) => {
-    mouseX = (e.clientX / window.innerWidth) * 2 - 1;
-    mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (paused || e.button !== 0) return;
+    updatePointerNdc(e);
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects([towelHitBox, towelMesh], false);
+    if (hits.length > 0) {
+      draggingTowel = true;
+      towelReturning = false;
+      rubDistance = 0;
+      prevTowelPos.copy(towelGroup.position);
+      if (raycaster.ray.intersectPlane(dragPlane, dragHit)) {
+        dragOffset.set(towelGroup.position.x - dragHit.x, 0, towelGroup.position.z - dragHit.z);
+      } else {
+        dragOffset.set(0, 0, 0);
+      }
+      renderer.domElement.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
   };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!draggingTowel) {
+      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+    }
+
+    if (paused) {
+      if (hoveringTowel) {
+        hoveringTowel = false;
+        renderer.domElement.style.cursor = '';
+      }
+      return;
+    }
+
+    updatePointerNdc(e);
+    raycaster.setFromCamera(pointerNdc, camera);
+
+    if (!draggingTowel) {
+      const hits = raycaster.intersectObjects([towelHitBox, towelMesh], false);
+      const isOver = hits.length > 0;
+      if (isOver !== hoveringTowel) {
+        hoveringTowel = isOver;
+        renderer.domElement.style.cursor = isOver ? 'grab' : '';
+      }
+      return;
+    }
+
+    if (!raycaster.ray.intersectPlane(dragPlane, dragHit)) return;
+
+    const nextX = THREE.MathUtils.clamp(dragHit.x + dragOffset.x, -2.5, 9.0);
+    const nextZ = THREE.MathUtils.clamp(dragHit.z + dragOffset.z, 1.8, 6.4);
+    const moveDist = Math.hypot(nextX - prevTowelPos.x, nextZ - prevTowelPos.z);
+    prevTowelPos.set(nextX, towelGroup.position.y, nextZ);
+
+    towelGroup.position.x = nextX;
+    towelGroup.position.z = nextZ;
+
+    const distToSpoon = Math.hypot(nextX - spoonBasePos.x, nextZ - spoonBasePos.z);
+    if (distToSpoon < 1.3) {
+      targetTowelY = 0.4 + Math.sin(performance.now() * 0.025) * 0.06;
+      towelTiltZ = THREE.MathUtils.clamp((spoonBasePos.x - nextX) * 0.45, -0.45, 0.45);
+      towelTiltX = THREE.MathUtils.clamp((nextZ - spoonBasePos.z) * 0.35 + 0.25, -0.35, 0.55);
+
+      if (moveDist > 0.008) {
+        rubDistance += moveDist;
+        spoonShake = Math.min(1, spoonShake + moveDist * 2.2);
+        const now = performance.now();
+        if (now - lastRubFxAt > 90) {
+          lastRubFxAt = now;
+          spawnRubSparkle(spoonBasePos);
+        }
+        if (now - lastRubSoundAt > 180) {
+          lastRubSoundAt = now;
+          soundEngine.playSfx('uiClick', 1.45, 0.12);
+        }
+      }
+
+      if (rubDistance >= 2.15) {
+        draggingTowel = false;
+        towelReturning = true;
+        hoveringTowel = false;
+        rubDistance = 0;
+        spoonShake = 1;
+        targetTowelY = towelRestPos.y;
+        towelTiltZ = 0;
+        towelTiltX = 0;
+        renderer.domElement.style.cursor = '';
+        for (let i = 0; i < 6; i++) spawnRubSparkle(spoonBasePos);
+        onSecretTrigger?.();
+      }
+    } else {
+      targetTowelY = 0.28;
+      towelTiltZ = 0;
+      towelTiltX = 0.06;
+    }
+  };
+
+  const onPointerUp = () => {
+    if (!draggingTowel) return;
+    draggingTowel = false;
+    towelReturning = true;
+    targetTowelY = towelRestPos.y;
+    towelTiltZ = 0;
+    towelTiltX = 0;
+    renderer.domElement.style.cursor = hoveringTowel ? 'grab' : '';
+  };
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
 
   const lookTarget = new THREE.Vector3(2.8, 2.0, -4.0);
 
   return {
+    setPaused: (nextPaused: boolean) => {
+      paused = nextPaused;
+      if (paused) {
+        draggingTowel = false;
+        hoveringTowel = false;
+        renderer.domElement.style.cursor = '';
+      }
+    },
     update: (dt: number, elapsed: number) => {
       camera.position.x = THREE.MathUtils.damp(camera.position.x, -2.4 + mouseX * 1.15, 2.5, dt);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, 3.6 - mouseY * 0.5, 2.5, dt);
       camera.lookAt(lookTarget);
+
+      // Animate towel lifting/tilting/returning smoothly
+      if (towelReturning) {
+        towelGroup.position.x = THREE.MathUtils.damp(towelGroup.position.x, towelRestPos.x, 7.5, dt);
+        towelGroup.position.z = THREE.MathUtils.damp(towelGroup.position.z, towelRestPos.z, 7.5, dt);
+        towelGroup.position.y = THREE.MathUtils.damp(towelGroup.position.y, towelRestPos.y, 8.5, dt);
+        towelGroup.rotation.y = THREE.MathUtils.damp(towelGroup.rotation.y, -0.35, 7.0, dt);
+        if (Math.hypot(towelGroup.position.x - towelRestPos.x, towelGroup.position.z - towelRestPos.z) < 0.02) {
+          towelGroup.position.copy(towelRestPos);
+          towelReturning = false;
+        }
+      } else {
+        towelGroup.position.y = THREE.MathUtils.damp(towelGroup.position.y, targetTowelY, 12, dt);
+      }
+      towelGroup.rotation.z = THREE.MathUtils.damp(towelGroup.rotation.z, towelTiltZ, 12, dt);
+      towelGroup.rotation.x = THREE.MathUtils.damp(towelGroup.rotation.x, towelTiltX, 12, dt);
+
+      // Gentle wobble on the wooden spoon while rubbed
+      spoonShake = Math.max(0, spoonShake - dt * 2.8);
+      spoonPivot.rotation.z = Math.sin(elapsed * 42) * 0.14 * spoonShake;
+      spoonPivot.rotation.x = Math.cos(elapsed * 34) * 0.09 * spoonShake;
+
+      // Update rub sparkle particles
+      for (const s of sparkleData) {
+        if (s.life <= 0) continue;
+        s.life -= dt;
+        if (s.life <= 0) {
+          s.mesh.visible = false;
+          continue;
+        }
+        s.mesh.position.addScaledVector(s.vel, dt);
+        s.vel.y -= 1.6 * dt;
+        s.mesh.rotation.y += dt * 7;
+        const mat = s.mesh.material as THREE.MeshBasicMaterial;
+        mat.opacity = Math.min(1, s.life * 2.4);
+        s.mesh.scale.setScalar(0.5 + (s.life / 0.48) * 0.8);
+      }
 
       const foamPulse = 1 + Math.sin(elapsed * 1.1) * 0.015;
       foam.scale.set(1.35 * foamPulse, 0.85 * foamPulse, 1);
@@ -315,7 +636,11 @@ export function createMenuScene(renderer: THREE.WebGLRenderer): SceneController 
       camera.updateProjectionMatrix();
     },
     dispose: () => {
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.style.cursor = '';
       disposeSceneResources(scene);
     },
   };

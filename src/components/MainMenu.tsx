@@ -1,4 +1,4 @@
-import { Play, Layers, Settings, Info, Volume2, VolumeX, Heart, Sparkles } from 'lucide-react';
+import { Play, Layers, Info, Volume2, VolumeX, Heart } from 'lucide-react';
 import { ChapterProgress } from '../types/game';
 
 interface MainMenuProps {
@@ -6,7 +6,6 @@ interface MainMenuProps {
   muted: boolean;
   onPlay: () => void;
   onLevelSelect: () => void;
-  onSettings: () => void;
   onCredits: () => void;
   onToggleMute: () => void;
 }
@@ -47,7 +46,6 @@ export function MainMenu({
   muted,
   onPlay,
   onLevelSelect,
-  onSettings,
   onCredits,
   onToggleMute,
 }: MainMenuProps) {
@@ -82,10 +80,6 @@ export function MainMenu({
         <div className="animate-title-float">
           <div className="flex items-center gap-3">
             <CoquetteBow className="h-7 w-14 text-pink-300 drop-shadow-[0_2px_10px_rgba(249,168,212,0.5)]" />
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.26em] text-pink-200/95 uppercase">
-              <Sparkles className="h-3.5 w-3.5 text-amber-200" />
-              <span>3D Comedy Adventure</span>
-            </div>
           </div>
 
           <h1 className="font-display mt-3 text-5xl sm:text-6xl lg:text-7xl font-bold leading-[0.98] tracking-tight text-[#fff7fa] drop-shadow-[0_8px_30px_rgba(24,4,28,0.72)]">
@@ -95,13 +89,6 @@ export function MainMenu({
             <br />
             <span className="text-amber-100">Kylee</span>
           </h1>
-
-          <div className="mt-4 flex items-center gap-3 max-w-md">
-            <div className="coquette-lace-divider w-10" />
-            <p className="font-display italic text-base sm:text-lg font-semibold tracking-[0.04em] text-pink-100/95">
-              Chapter One: The Unfortunate Adventures
-            </p>
-          </div>
         </div>
 
         <nav className="pointer-events-auto mt-9 flex flex-col items-start gap-2.5" aria-label="Main Menu">
@@ -125,14 +112,6 @@ export function MainMenu({
           </button>
 
           <button
-            onClick={onSettings}
-            className="cute-ribbon-btn coquette-card flex w-68 items-center justify-between rounded-2xl px-6 py-3 text-sm font-semibold text-pink-50 hover:border-pink-300/75"
-          >
-            <span className="whitespace-nowrap tracking-wide">SETTINGS</span>
-            <Settings className="h-4 w-4 text-pink-300" />
-          </button>
-
-          <button
             onClick={onCredits}
             className="cute-ribbon-btn coquette-card flex w-68 items-center justify-between rounded-2xl px-6 py-3 text-sm font-semibold text-pink-50 hover:border-pink-300/75"
           >
@@ -148,12 +127,6 @@ export function MainMenu({
           <span className="font-display italic text-sm text-pink-200">Chapter One</span>
           <Heart className="h-3 w-3 fill-pink-300 text-pink-300" aria-hidden="true" />
           <span className="font-mono-num">{completedCount}/3 Levels Completed</span>
-          {progress.chapterComplete && (
-            <>
-              <Heart className="h-3 w-3 fill-amber-200 text-amber-200" aria-hidden="true" />
-              <span className="font-semibold text-amber-200">Finale Unlocked</span>
-            </>
-          )}
         </div>
         <div className="text-pink-200/75">
           Best enjoyed with headphones &amp; a Bloom in hand

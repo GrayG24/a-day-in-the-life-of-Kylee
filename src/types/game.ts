@@ -1,6 +1,6 @@
 export type ScreenId = 'menu' | 'level1' | 'level2' | 'level3';
 
-export type ModalId = 'none' | 'levels' | 'settings' | 'credits' | 'pause';
+export type ModalId = 'none' | 'levels' | 'credits' | 'pause' | 'secret';
 
 export interface GameSettings {
   masterVolume: number;

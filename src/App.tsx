@@ -201,6 +201,10 @@ export default function App() {
           setModal('none');
           setScreen(next);
         }}
+        onSecretTrigger={() => {
+          unlockAudio();
+          setModal('secret');
+        }}
         controllerRef={controllerRef}
       />
 
@@ -212,10 +216,6 @@ export default function App() {
           onLevelSelect={() => {
             unlockAudio();
             setModal('levels');
-          }}
-          onSettings={() => {
-            unlockAudio();
-            setModal('settings');
           }}
           onCredits={() => {
             unlockAudio();
@@ -245,19 +245,13 @@ export default function App() {
       <Modals
         modal={modal}
         progress={progress}
-        settings={settings}
         onClose={() => {
           unlockAudio();
           setModal('none');
         }}
         onSelectLevel={handleSelectLevel}
-        onUpdateSettings={(next) => setSettings(next)}
         onRestartLevel={handleRestartLevel}
         onReturnMenu={handleReturnMenu}
-        onResetProgress={() => {
-          unlockAudio();
-          setProgress(DEFAULT_PROGRESS);
-        }}
       />
     </main>
   );

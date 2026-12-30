@@ -14,6 +14,7 @@ interface GameCanvasProps {
   onHudUpdate: (hud: HudSnapshot) => void;
   onLevelComplete: (level: 'level1' | 'level2' | 'level3', data?: LevelCompletionData) => void;
   onAdvanceScreen: (screen: ScreenId) => void;
+  onSecretTrigger?: () => void;
   controllerRef: React.MutableRefObject<SceneController | null>;
 }
 
@@ -24,12 +25,14 @@ export function GameCanvas({
   onHudUpdate,
   onLevelComplete,
   onAdvanceScreen,
+  onSecretTrigger,
   controllerRef,
 }: GameCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const hudCbRef = useRef(onHudUpdate);
   const completeCbRef = useRef(onLevelComplete);
   const advanceCbRef = useRef(onAdvanceScreen);
+  const secretCbRef = useRef(onSecretTrigger);
   const settingsRef = useRef(settings);
   const pausedRef = useRef(paused);
   const [loadingText, setLoadingText] = useState<string | null>(null);
@@ -39,6 +42,7 @@ export function GameCanvas({
   hudCbRef.current = onHudUpdate;
   completeCbRef.current = onLevelComplete;
   advanceCbRef.current = onAdvanceScreen;
+  secretCbRef.current = onSecretTrigger;
   settingsRef.current = settings;
   pausedRef.current = paused;
 
@@ -130,7 +134,7 @@ export function GameCanvas({
       try {
         if (screen === 'menu') {
           setLoadingText(null);
-          controller = createMenuScene(activeRenderer);
+          controller = createMenuScene(activeRenderer, () => secretCbRef.current?.());
         } else if (screen === 'level1') {
           setLoadingText('Loading Times Square...');
           controller = await createLevel1BirdIncident(activeRenderer, {
